@@ -45,7 +45,16 @@ This guide covers running the **School Management App** locally with XAMPP/MySQL
 | Teacher | `TCH-001`       | `DemoTeacher@2026`   |
 | Student | `STU-2026-0001` | `DemoStudent@2026`   |
 
-> Change or remove demo accounts before going live. You can pass custom passwords via `SEED_ADMIN_PASSWORD`, `SEED_TEACHER_PASSWORD`, and `SEED_STUDENT_PASSWORD`.
+### Production Real Admin Creation (NO Demo Passwords)
+Do **NOT** run `npm run prisma:seed` with demo credentials on a live production database. Instead, create your real Admin account safely via environment variables:
+```bash
+ADMIN_USERNAME=your_admin_id \
+ADMIN_EMAIL=you@yourdomain.com \
+ADMIN_NAME="Principal Name" \
+ADMIN_PASSWORD="YourStrongPassword#2026" \
+npm run create-admin --prefix server
+```
+This creates (or resets) your real Admin account with bcrypt hashing and invalidates any old sessions without ever committing a password to Git.
 
 ---
 

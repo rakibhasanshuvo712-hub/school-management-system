@@ -21,30 +21,21 @@ const loginSchema = z.object({
 
 type LoginRole = 'ADMIN' | 'TEACHER' | 'STUDENT';
 
-const ROLE_META: Record<
-  LoginRole,
-  { label: string; placeholder: string; hint: string; demoUser: string; demoPass: string }
-> = {
+const ROLE_META: Record<LoginRole, { label: string; placeholder: string; hint: string }> = {
   ADMIN: {
     label: 'অ্যাডমিন',
-    placeholder: 'admin',
+    placeholder: 'অ্যাডমিন আইডি বা ইমেইল',
     hint: 'ভর্তি/শিক্ষক আবেদন অনুমোদন, ফি যাচাই, ফলাফল প্রকাশ ও প্রবেশপত্র নিয়ন্ত্রণ।',
-    demoUser: 'admin',
-    demoPass: 'DemoAdmin@2026',
   },
   TEACHER: {
     label: 'শিক্ষক',
     placeholder: 'TCH-001 বা ইমেইল',
     hint: 'অনুমোদিত শিক্ষক হিসেবে আপনার নির্ধারিত কোর্স/বিষয়ে নম্বর ও ফলাফল এন্ট্রি করুন।',
-    demoUser: 'TCH-001',
-    demoPass: 'DemoTeacher@2026',
   },
   STUDENT: {
     label: 'শিক্ষার্থী',
-    placeholder: 'STU-2026-0001',
+    placeholder: 'STU-2026-0001 বা ইমেইল',
     hint: 'বকেয়া ফি, ম্যানুয়াল বিকাশ (01319124986) পেমেন্ট, ফলাফল ও প্রবেশপত্র ডাউনলোড।',
-    demoUser: 'STU-2026-0001',
-    demoPass: 'DemoStudent@2026',
   },
 };
 
@@ -64,7 +55,6 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     reset,
     clearErrors,
     formState: { errors },
@@ -169,27 +159,7 @@ export function LoginPage() {
             </Button>
           </form>
 
-          {/* Demo credentials info box (clearly marked for local testing only) */}
-          <div className="mt-5 rounded-md border border-[#E2DDD3] bg-[#FAF9F6] p-3 text-xs text-[#525F59]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-[#1B2420]">ডেমো টেস্টিং তথ্য (Local Seed)</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setValue('identifier', meta.demoUser);
-                  setValue('password', meta.demoPass);
-                }}
-                className="font-semibold text-[#144535] hover:underline cursor-pointer"
-              >
-                ফর্মে বসান
-              </button>
-            </div>
-            <p className="mt-1 font-mono text-[11px]">
-              ID: <strong>{meta.demoUser}</strong> · Pass: <strong>{meta.demoPass}</strong>
-            </p>
-          </div>
-
-          <div className="mt-5 border-t border-[#E2DDD3] pt-4 text-center text-xs text-[#525F59]">
+          <div className="mt-6 border-t border-[#E2DDD3] pt-4 text-center text-xs text-[#525F59]">
             {selectedRole === 'TEACHER' ? (
               <>
                 নতুন শিক্ষক হিসেবে যোগ দিতে চান?{' '}
