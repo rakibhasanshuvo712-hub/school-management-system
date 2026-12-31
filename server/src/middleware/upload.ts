@@ -12,8 +12,12 @@ const ALLOWED_MIME: Record<string, string> = {
 };
 
 function ensureDir(dir: string): void {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  } catch {
+    // Read-only serverless filesystem fallback handled gracefully
   }
 }
 

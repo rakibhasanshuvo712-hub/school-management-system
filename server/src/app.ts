@@ -55,17 +55,21 @@ export function createApp() {
   );
 
   // Ensure upload folder exists and serve safely without directory listing
-  if (!fs.existsSync(env.uploadRoot)) {
-    fs.mkdirSync(env.uploadRoot, { recursive: true });
+  try {
+    if (!fs.existsSync(env.uploadRoot)) {
+      fs.mkdirSync(env.uploadRoot, { recursive: true });
+    }
+    app.use(
+      '/uploads',
+      express.static(env.uploadRoot, {
+        index: false,
+        dotfiles: 'ignore',
+        maxAge: '7d',
+      })
+    );
+  } catch {
+    // Skip static uploads mount if filesystem is read-only (e.g. serverless)
   }
-  app.use(
-    '/uploads',
-    express.static(env.uploadRoot, {
-      index: false,
-      dotfiles: 'ignore',
-      maxAge: '7d',
-    })
-  );
 
   // Health check endpoint (never leaks secrets)
   app.get('/api/health', (_req, res) => {

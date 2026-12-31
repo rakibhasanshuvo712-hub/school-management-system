@@ -33,11 +33,10 @@ if (!parsed.success) {
 
 export const env = {
   ...parsed.data,
-  isProd: parsed.data.NODE_ENV === 'production',
-  uploadRoot: path.resolve(
-    process.cwd(),
-    parsed.data.UPLOAD_DIR || './uploads'
-  ),
+  isProd: parsed.data.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
+  uploadRoot: process.env.VERCEL
+    ? '/tmp/school-uploads'
+    : path.resolve(process.cwd(), parsed.data.UPLOAD_DIR || './uploads'),
   allowedOrigins: (parsed.data.CORS_ORIGINS || parsed.data.APP_URL || '')
     .split(',')
     .map((o) => o.trim())
