@@ -124,7 +124,7 @@ function ProtectedRoute({
   return <>{children}</>;
 }
 
-const BASE_URL = 'https://school-management-smoky-alpha.vercel.app';
+const BASE_URL = 'https://sobujpata-biddyapith.vercel.app';
 
 const ROUTE_SEO: Record<string, { title: string; description: string; noindex?: boolean }> = {
   '/': {

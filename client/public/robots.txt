@@ -5,4 +5,4 @@ Disallow: /teacher
 Disallow: /student
 Disallow: /api/
 
-Sitemap: https://school-management-smoky-alpha.vercel.app/sitemap.xml
+Sitemap: https://sobujpata-biddyapith.vercel.app/sitemap.xml
