@@ -1,5 +1,5 @@
-import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth, UserRole } from './lib/auth';
 import { roleHomePath } from './lib/format';
@@ -78,7 +78,25 @@ function ProtectedRoute({
   return <>{children}</>;
 }
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'সবুজপাতা বিদ্যাপীঠ — নার্সারি থেকে ৮ম শ্রেণি | স্কুল ম্যানেজমেন্ট পোর্টাল',
+  '/about': 'বিদ্যালয় পরিচিতি — সবুজপাতা বিদ্যাপীঠ',
+  '/classes': 'শ্রেণি, শাখা ও বিষয়সমূহ — সবুজপাতা বিদ্যাপীঠ',
+  '/admission': 'অনলাইন ভর্তি আবেদন — সবুজপাতা বিদ্যাপীঠ',
+  '/teacher-apply': 'শিক্ষক হিসেবে আবেদন — সবুজপাতা বিদ্যাপীঠ',
+  '/notices': 'নোটিশ বোর্ড — সবুজপাতা বিদ্যাপীঠ',
+  '/contact': 'যোগাযোগ — সবুজপাতা বিদ্যাপীঠ',
+  '/login': 'রোল-ভিত্তিক লগইন — সবুজপাতা বিদ্যাপীঠ',
+  '/forgot-password': 'পাসওয়ার্ড পুনরুদ্ধার — সবুজপাতা বিদ্যাপীঠ',
+};
+
 export default function App() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = ROUTE_TITLES[pathname] || 'সবুজপাতা বিদ্যাপীঠ — পোর্টাল';
+  }, [pathname]);
+
   return (
     <Routes>
       {/* Public routes */}
