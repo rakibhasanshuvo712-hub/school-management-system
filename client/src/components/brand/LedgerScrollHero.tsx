@@ -1,8 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, BookOpen, CheckCircle2, FileCheck2, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  FileCheck2,
+  GraduationCap,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 import { Button } from '../ui';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -18,34 +26,33 @@ const STAGES = [
   {
     code: '০১',
     title: 'নার্সারি ও কেজি',
-    subtitle: 'খেলার ছলে বর্ণমালা, সংখ্যা ও নৈতিক অভ্যাস',
+    subtitle: 'খেলার ছলে বর্ণমালা, সংখ্যা ও নৈতিক অভ্যাস গড়ে তোলা',
+    meta: 'প্রারম্ভিক স্তর',
     icon: BookOpen,
   },
   {
     code: '০২',
     title: '১ম থেকে ৫ম শ্রেণি',
     subtitle: 'বাংলা, ইংরেজি, গণিত ও বিজ্ঞানে মজবুত ভিত্তি',
+    meta: 'প্রাথমিক স্তর',
     icon: CheckCircle2,
   },
   {
     code: '০৩',
     title: '৬ষ্ঠ থেকে ৮ম শ্রেণি',
     subtitle: 'নিয়মিত মূল্যায়ন, স্বচ্ছ ফলাফল ও পরীক্ষার প্রস্তুতি',
+    meta: 'নিম্ন-মাধ্যমিক স্তর',
     icon: FileCheck2,
   },
   {
     code: '০৪',
-    title: 'অভিভাবক ও ফি খাতা',
-    subtitle: 'মাসিক বেতন, ম্যানুয়াল বিকাশ যাচাই ও ডিজিটাল প্রবেশপত্র',
+    title: 'ফি খাতা ও প্রবেশপত্র',
+    subtitle: 'ম্যানুয়াল বিকাশ যাচাই, PDF রসিদ ও QR প্রবেশপত্র',
+    meta: 'দৈনন্দিন পোর্টাল',
     icon: Wallet,
   },
 ];
 
-/**
- * Signature homepage hero animation:
- * Physical metaphor — opening a neatly bound Bangladeshi school register (ledger).
- * QA-hardened: no `position: fixed` pin conflict with ancestor transforms and zero card overlap.
- */
 export function LedgerScrollHero({
   schoolName,
   tagline,
@@ -54,58 +61,78 @@ export function LedgerScrollHero({
 }: LedgerScrollHeroProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const underlineRef = useRef<SVGPathElement>(null);
+  const [activeStage, setActiveStage] = useState(0);
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
 
     const ctx = gsap.context(() => {
-      // Crisp, immediate load entrance (opacity + slight transform only)
-      gsap.from('.hero-copy-item', {
-        y: 12,
-        opacity: 0,
-        duration: 0.45,
-        stagger: 0.07,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-      });
+      // 1. Dramatic immediate entrance timeline on load
+      const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-      // Scroll-scrubbed ledger spine progress & seal rotation (zero overlap)
-      const tl = gsap.timeline({
+      intro
+        .from('.hero-badge', { y: -14, opacity: 0, duration: 0.45 })
+        .from('.hero-title', { y: 26, opacity: 0, duration: 0.65 }, '-=0.25')
+        .from('.hero-sub', { y: 18, opacity: 0, duration: 0.5 }, '-=0.35')
+        .from('.hero-cta', { y: 16, opacity: 0, duration: 0.45, stagger: 0.08 }, '-=0.3')
+        .from('.hero-trust', { opacity: 0, duration: 0.45 }, '-=0.2')
+        .from(
+          '.hero-ledger-frame',
+          { y: 36, opacity: 0, scale: 0.96, duration: 0.75, ease: 'power3.out' },
+          '-=0.85'
+        )
+        .from(
+          '.ledger-stage-card',
+          {
+            x: 28,
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.1,
+            ease: 'back.out(1.2)',
+            clearProps: 'transform,opacity',
+          },
+          '-=0.55'
+        )
+        .from(
+          '.hero-float-pill',
+          { scale: 0.85, opacity: 0, duration: 0.5, stagger: 0.12, ease: 'back.out(1.6)' },
+          '-=0.35'
+        );
+
+      // 2. Hand-drawn SVG brush underline animation
+      if (underlineRef.current) {
+        const len = underlineRef.current.getTotalLength();
+        gsap.set(underlineRef.current, { strokeDasharray: len, strokeDashoffset: len });
+        gsap.to(underlineRef.current, {
+          strokeDashoffset: 0,
+          duration: 1.0,
+          delay: 0.35,
+          ease: 'power2.inOut',
+        });
+      }
+
+      // 3. Continuous scroll-linked choreography (spine fills, seal rotates, pills parallax)
+      const scrubTl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 10%',
-          end: 'bottom 30%',
-          scrub: 0.5,
+          start: 'top top',
+          end: 'bottom 20%',
+          scrub: 0.55,
+          onUpdate: (self) => {
+            const idx = Math.min(3, Math.floor(self.progress * 4));
+            setActiveStage(idx);
+          },
         },
       });
 
       if (progressRef.current) {
-        tl.to(progressRef.current, { scaleY: 1, ease: 'none', duration: 1 }, 0);
+        scrubTl.fromTo(progressRef.current, { scaleY: 0.18 }, { scaleY: 1, ease: 'none' }, 0);
       }
-
-      tl.to(
-        '.ledger-stage-card',
-        {
-          x: 4,
-          borderColor: '#144535',
-          duration: 0.4,
-          stagger: 0.12,
-          ease: 'power1.out',
-        },
-        0
-      );
-
-      tl.to(
-        '.ledger-seal',
-        {
-          rotate: 12,
-          scale: 1.05,
-          duration: 0.8,
-          ease: 'power1.inOut',
-        },
-        0
-      );
+      scrubTl.to('.ledger-seal', { rotate: 24, scale: 1.08, ease: 'none' }, 0);
+      scrubTl.to('.hero-parallax-up', { y: -26, ease: 'none' }, 0);
+      scrubTl.to('.hero-parallax-down', { y: 20, ease: 'none' }, 0);
     }, sectionRef);
 
     return () => {
@@ -116,83 +143,160 @@ export function LedgerScrollHero({
   return (
     <section
       ref={sectionRef}
-      className="ledger-grid relative overflow-hidden border-b border-[#E2DDD3] bg-[#F7F5F0]"
+      className="relative overflow-hidden border-b border-[#E2DDD3] bg-[#F7F5F0]"
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 md:grid-cols-12 md:py-16 lg:py-20">
-        {/* Left: Editorial headline & clear actions */}
+      {/* Subtle architectural ledger lines + emerald/brass ambient shapes (no neon/purple slop) */}
+      <div className="ledger-grid pointer-events-none absolute inset-0 opacity-75" />
+      <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#144535]/[0.07]" />
+      <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-[#B4690E]/[0.08]" />
+
+      {/* Hand-crafted botanical crest watermark */}
+      <svg
+        className="animate-gentle-float pointer-events-none absolute right-6 top-8 hidden h-40 w-40 text-[#144535]/[0.06] lg:block"
+        viewBox="0 0 120 120"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle cx="60" cy="60" r="54" stroke="currentColor" strokeWidth="2" strokeDasharray="6 6" />
+        <path
+          d="M60 22C74 34 78 56 60 88C42 56 46 34 60 22Z"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        />
+        <path d="M60 24V96" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+
+      <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-14 sm:px-6 md:grid-cols-12 md:py-20 lg:py-24">
+        {/* Left: Editorial headline & clear CTAs */}
         <div className="md:col-span-6">
-          <div className="hero-copy-item mb-4 inline-flex items-center gap-2 border-l-2 border-[#B4690E] pl-3 text-xs font-semibold uppercase tracking-wider text-[#B4690E]">
+          <div className="hero-badge mb-5 inline-flex items-center gap-2 rounded-full border border-[#B4690E]/30 bg-[#FEF3C7]/80 px-3.5 py-1.5 text-xs font-semibold text-[#92400E]">
+            <GraduationCap className="h-3.5 w-3.5" />
             শিক্ষাবর্ষ {currentYear} · নার্সারি – ৮ম শ্রেণি
           </div>
-          <h1 className="hero-copy-item font-display text-3xl font-bold leading-[1.2] text-[#1B2420] sm:text-4xl lg:text-5xl">
+
+          <h1 className="hero-title font-display text-3xl font-bold leading-[1.2] text-[#1B2420] sm:text-5xl lg:text-[54px]">
             {schoolName}
+            <svg
+              viewBox="0 0 280 14"
+              fill="none"
+              className="mt-2 h-3.5 w-56 max-w-full sm:w-72"
+              aria-hidden="true"
+            >
+              <path
+                ref={underlineRef}
+                d="M3 10C72 3 195 2 277 9"
+                stroke="#B4690E"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            </svg>
           </h1>
-          <p className="hero-copy-item mt-4 max-w-xl text-base leading-relaxed text-[#525F59] sm:text-lg">
+
+          <p className="hero-sub mt-5 max-w-xl text-base leading-relaxed text-[#525F59] sm:text-lg">
             {tagline}
           </p>
-          <div className="hero-copy-item mt-7 flex flex-wrap items-center gap-3">
-            <Link to={onAdmissionPath}>
-              <Button size="lg" variant="primary">
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link to={onAdmissionPath} className="hero-cta">
+              <Button size="lg" variant="primary" className="shadow-md shadow-[#144535]/20">
                 শিক্ষার্থী ভর্তি আবেদন
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
-            <Link to="/teacher-apply">
-              <Button size="lg" variant="accent">
+            <Link to="/teacher-apply" className="hero-cta">
+              <Button size="lg" variant="accent" className="shadow-sm">
                 শিক্ষক হিসেবে আবেদন
               </Button>
             </Link>
-            <Link to="/login">
+            <Link to="/login" className="hero-cta">
               <Button size="lg" variant="outline">
                 পোর্টালে লগইন
               </Button>
             </Link>
           </div>
-          <p className="hero-copy-item mt-5 text-xs text-[#525F59]">
-            অ্যাডমিন, শিক্ষক ও শিক্ষার্থী — তিনটি আলাদা রোল-ভিত্তিক লগইন ও প্রবেশপত্র ডাউনলোড সুবিধা।
-          </p>
+
+          <div className="hero-trust mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#525F59]">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-[#144535]" />
+              ৩টি রোল-ভিত্তিক পোর্টাল
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-[#144535]" />
+              QR-যাচাইকৃত প্রবেশপত্র
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Wallet className="h-4 w-4 text-[#B4690E]" />
+              বিকাশ: 01319124986
+            </span>
+          </div>
         </div>
 
-        {/* Right: Bound School Ledger Stack (smooth, collision-free scroll progress) */}
+        {/* Right: Elevated School Register / Ledger Deck */}
         <div className="relative md:col-span-6">
-          <div className="relative rounded-lg border border-[#D8D1C5] bg-white p-5 shadow-sm sm:p-6">
+          {/* Floating accent pills with parallax */}
+          <div className="hero-float-pill hero-parallax-up absolute -right-2 -top-4 z-20 hidden rounded-lg border border-[#BBF7D0] bg-white px-3.5 py-2 shadow-lg sm:flex sm:items-center sm:gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+            <span className="text-xs font-semibold text-[#166534]">দৈনিক হাজিরা ও রুটিন</span>
+          </div>
+
+          <div className="hero-float-pill hero-parallax-down absolute -bottom-4 -left-2 z-20 hidden rounded-lg border border-[#FDE68A] bg-white px-3.5 py-2 shadow-lg sm:flex sm:items-center sm:gap-2">
+            <FileCheck2 className="h-4 w-4 text-[#B4690E]" />
+            <span className="text-xs font-semibold text-[#92400E]">PDF প্রবেশপত্র ও রসিদ</span>
+          </div>
+
+          <div className="hero-ledger-frame relative rounded-xl border border-[#D8D1C5] bg-white p-5 shadow-xl shadow-[#1D2B3A]/[0.08] sm:p-7">
+            {/* Top accent bar */}
+            <div className="absolute left-0 right-0 top-0 h-1.5 rounded-t-xl bg-gradient-to-r from-[#144535] via-[#1B5E49] to-[#B4690E]" />
+
             {/* Spine rule & animated scroll progress bar */}
-            <div className="absolute bottom-5 left-5 top-5 w-[3px] rounded-full bg-[#ECE8DF] sm:left-6">
+            <div className="absolute bottom-6 left-5 top-8 w-[3px] rounded-full bg-[#ECE8DF] sm:left-7">
               <div
                 ref={progressRef}
                 className="h-full w-full origin-top scale-y-[0.22] rounded-full bg-[#144535]"
               />
             </div>
 
-            <div className="mb-4 flex items-center justify-between pl-5">
+            <div className="mb-5 flex items-center justify-between pl-6 pt-1">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#525F59]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525F59]">
                   বিদ্যালয় খাতা · সূচিপত্র
                 </p>
-                <p className="font-display text-base font-bold text-[#144535]">
+                <p className="font-display text-lg font-bold text-[#144535]">
                   স্তরভিত্তিক শিক্ষা ও ব্যবস্থাপনা
                 </p>
               </div>
-              <div className="ledger-seal flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#B4690E] bg-[#FEF3C7] text-[11px] font-bold text-[#92400E] tabular-nums">
+              <div className="ledger-seal flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#B4690E] bg-[#FEF3C7] text-xs font-bold text-[#92400E] shadow-sm tabular-nums">
                 {currentYear}
               </div>
             </div>
 
-            <div className="space-y-3 pl-5">
-              {STAGES.map((stage) => {
+            <div className="space-y-3 pl-6">
+              {STAGES.map((stage, idx) => {
                 const Icon = stage.icon;
+                const isActive = idx === activeStage;
                 return (
                   <div
                     key={stage.code}
-                    className="ledger-stage-card flex items-start gap-3 rounded-md border border-[#E2DDD3] bg-[#FAF9F6] p-3.5 transition-colors"
+                    onMouseEnter={() => setActiveStage(idx)}
+                    className={`ledger-stage-card group flex items-start gap-3.5 rounded-lg border p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+                      isActive
+                        ? 'border-[#144535] bg-[#F2F7F4]'
+                        : 'border-[#E2DDD3] bg-[#FAF9F6] hover:border-[#144535]/60'
+                    }`}
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[#E2DDD3] bg-white text-[#144535]">
-                      <Icon className="h-4 w-4" strokeWidth={1.75} />
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                        isActive
+                          ? 'border-[#144535] bg-[#144535] text-white'
+                          : 'border-[#E2DDD3] bg-white text-[#144535] group-hover:bg-[#144535] group-hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.85} />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-[#1B2420]">{stage.title}</h3>
-                        <span className="text-[11px] font-medium text-[#B4690E] tabular-nums">
+                        <h3 className="text-sm font-bold text-[#1B2420]">{stage.title}</h3>
+                        <span className="rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#92400E] tabular-nums">
                           {stage.code}
                         </span>
                       </div>

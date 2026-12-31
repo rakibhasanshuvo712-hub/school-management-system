@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   Bell,
@@ -16,7 +18,12 @@ import {
   Mail,
   Clock,
   ChevronDown,
+  ShieldCheck,
+  GraduationCap,
+  Users,
 } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 import { apiRequest } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { PublicLayout } from '../../components/layout/PublicLayout';
@@ -106,9 +113,67 @@ export function HomePage() {
   const currentYear = info?.currentYear?.name || String(new Date().getFullYear());
   const classes = info?.classes || [];
   const notices = (noticeData?.notices || []).slice(0, 4);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      // Stagger reveal every homepage section card group on scroll
+      gsap.utils.toArray<HTMLElement>('.reveal-group').forEach((group) => {
+        const items = group.querySelectorAll('.reveal-item');
+        if (items.length === 0) return;
+        gsap.from(items, {
+          y: 28,
+          opacity: 0,
+          duration: 0.6,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: group,
+            start: 'top 86%',
+            once: true,
+          },
+        });
+      });
+
+      // Animated counters for factual system stats
+      gsap.utils.toArray<HTMLElement>('.stat-counter').forEach((el) => {
+        const target = Number(el.dataset.target || 0);
+        const suffix = el.dataset.suffix || '';
+        const counter = { val: 0 };
+        gsap.to(counter, {
+          val: target,
+          duration: 1.2,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 88%',
+            once: true,
+          },
+          onUpdate: () => {
+            el.textContent = `${Math.round(counter.val)}${suffix}`;
+          },
+        });
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const marqueeItems = [
+    `শিক্ষাবর্ষ ${currentYear}-এ নার্সারি, কেজি ও ১ম–৮ম শ্রেণিতে ভর্তি চলছে`,
+    'বিকাশ পেমেন্ট নম্বর: 01319124986 (যাচাইয়ের পর PDF রসিদ)',
+    'শিক্ষক হিসেবে আবেদন করুন — অ্যাডমিন অনুমোদনের পর কোর্স ও ফলাফল পরিচালনা করুন',
+    'QR-কোডযুক্ত পরীক্ষার প্রবেশপত্র (Exam Admit Card) ডাউনলোড সুবিধা',
+    'দৈনিক হাজিরা ও সাপ্তাহিক ক্লাস রুটিন এক পোর্টালেই',
+  ];
 
   return (
     <PublicShell>
+      <div ref={pageRef}>
       <LedgerScrollHero
         schoolName={s?.banglaName || s?.schoolName || 'সবুজপাতা বিদ্যাপীঠ'}
         tagline={
@@ -117,10 +182,45 @@ export function HomePage() {
         currentYear={currentYear}
       />
 
+      {/* Smooth Marquee Announcement Ticker */}
+      <div className="overflow-hidden border-b border-[#0F3528] bg-[#144535] py-2.5 text-white">
+        <div className="animate-marquee flex items-center gap-10 whitespace-nowrap text-xs font-medium tracking-wide sm:text-sm">
+          {[...marqueeItems, ...marqueeItems].map((text, i) => (
+            <span key={i} className="inline-flex items-center gap-3">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
+              {text}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Animated System Highlights Counter Bar */}
+      <section className="border-b border-[#E2DDD3] bg-[#1D2B3A] text-white">
+        <div className="reveal-group mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 md:grid-cols-4">
+          {[
+            { target: 10, suffix: 'টি', label: 'শ্রেণি (নার্সারি – ৮ম)' },
+            { target: 3, suffix: 'টি', label: 'রোল-ভিত্তিক পোর্টাল' },
+            { target: 5, suffix: ' দিন', label: 'সাপ্তাহিক ক্লাস রুটিন' },
+            { target: 100, suffix: '%', label: 'QR-যাচাইকৃত প্রবেশপত্র' },
+          ].map((stat) => (
+            <div key={stat.label} className="reveal-item text-center">
+              <p
+                className="stat-counter font-display text-3xl font-bold text-[#FDE68A] tabular-nums sm:text-4xl"
+                data-target={stat.target}
+                data-suffix={stat.suffix}
+              >
+                0{stat.suffix}
+              </p>
+              <p className="mt-1 text-xs text-[#CBD5E1] sm:text-sm">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* 3 Role-Based Portals Strip */}
       <section className="border-b border-[#E2DDD3] bg-[#FFFFFF]">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <div className="mb-7">
+        <div className="reveal-group mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="reveal-item mb-8">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#B4690E]">
               পোর্টাল প্রবেশ
             </p>
@@ -128,30 +228,36 @@ export function HomePage() {
               তিনটি আলাদা রোল-ভিত্তিক লগইন
             </h2>
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <Card className="flex flex-col justify-between p-5">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <Card className="reveal-item group flex flex-col justify-between p-6 transition-all duration-200 hover:-translate-y-1 hover:border-[#144535] hover:shadow-lg">
               <div>
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-[#E9F2EE] text-[#144535] transition-colors group-hover:bg-[#144535] group-hover:text-white">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
                 <p className="text-xs font-semibold text-[#144535]">01 · ADMIN</p>
-                <h3 className="mt-1 font-display text-lg font-bold text-[#1B2420]">অ্যাডমিন প্যানেল</h3>
-                <p className="mt-1.5 text-sm text-[#525F59]">
+                <h3 className="mt-1 font-display text-xl font-bold text-[#1B2420]">অ্যাডমিন প্যানেল</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#525F59]">
                   ভর্তি ও শিক্ষক আবেদন অনুমোদন, কোর্স বণ্টন, বিকাশ (01319124986) যাচাই, ফলাফল প্রকাশ ও প্রবেশপত্র নিয়ন্ত্রণ।
                 </p>
               </div>
-              <Link to="/login?role=ADMIN" className="mt-4">
+              <Link to="/login?role=ADMIN" className="mt-5">
                 <Button variant="outline" size="sm" className="w-full">
                   অ্যাডমিন লগইন →
                 </Button>
               </Link>
             </Card>
-            <Card className="flex flex-col justify-between border-[#FDE68A] bg-[#FFFBEB] p-5">
+            <Card className="reveal-item group flex flex-col justify-between border-[#FDE68A] bg-[#FFFBEB] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-[#B4690E] hover:shadow-lg">
               <div>
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#B4690E] transition-colors group-hover:bg-[#B4690E] group-hover:text-white">
+                  <Users className="h-5 w-5" />
+                </div>
                 <p className="text-xs font-semibold text-[#92400E]">02 · TEACHER</p>
-                <h3 className="mt-1 font-display text-lg font-bold text-[#1B2420]">শিক্ষক পোর্টাল</h3>
-                <p className="mt-1.5 text-sm text-[#525F59]">
-                  প্রথমে শিক্ষক হিসেবে আবেদন করুন। অ্যাডমিন অনুমোদন করলে কোর্স/বিষয় নিয়ে নম্বর ও রেজাল্ট দিতে পারবেন।
+                <h3 className="mt-1 font-display text-xl font-bold text-[#1B2420]">শিক্ষক পোর্টাল</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#525F59]">
+                  প্রথমে শিক্ষক হিসেবে আবেদন করুন। অ্যাডমিন অনুমোদন করলে কোর্স/বিষয় নিয়ে হাজিরা, নম্বর ও রেজাল্ট দিতে পারবেন।
                 </p>
               </div>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-5 flex gap-2">
                 <Link to="/teacher-apply" className="flex-1">
                   <Button variant="accent" size="sm" className="w-full">
                     আবেদন করুন
@@ -164,15 +270,18 @@ export function HomePage() {
                 </Link>
               </div>
             </Card>
-            <Card className="flex flex-col justify-between p-5">
+            <Card className="reveal-item group flex flex-col justify-between p-6 transition-all duration-200 hover:-translate-y-1 hover:border-[#144535] hover:shadow-lg">
               <div>
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-[#E9F2EE] text-[#144535] transition-colors group-hover:bg-[#144535] group-hover:text-white">
+                  <GraduationCap className="h-5 w-5" />
+                </div>
                 <p className="text-xs font-semibold text-[#144535]">03 · STUDENT</p>
-                <h3 className="mt-1 font-display text-lg font-bold text-[#1B2420]">শিক্ষার্থী পোর্টাল</h3>
-                <p className="mt-1.5 text-sm text-[#525F59]">
-                  বকেয়া ফি, ম্যানুয়াল বিকাশ পেমেন্ট, প্রকাশিত ফলাফল এবং পরীক্ষার প্রবেশপত্র (Exam Admit Card) ডাউনলোড।
+                <h3 className="mt-1 font-display text-xl font-bold text-[#1B2420]">শিক্ষার্থী পোর্টাল</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#525F59]">
+                  বকেয়া ফি, ম্যানুয়াল বিকাশ পেমেন্ট, ক্লাস রুটিন, হাজিরা, ফলাফল ও পরীক্ষার প্রবেশপত্র (Exam Admit Card) ডাউনলোড।
                 </p>
               </div>
-              <Link to="/login?role=STUDENT" className="mt-4">
+              <Link to="/login?role=STUDENT" className="mt-5">
                 <Button variant="primary" size="sm" className="w-full">
                   শিক্ষার্থী লগইন →
                 </Button>
@@ -183,29 +292,29 @@ export function HomePage() {
       </section>
 
       {/* Admission Notice Band */}
-      <section className="border-b border-[#E2DDD3] bg-[#F7F5F0]">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-12 sm:px-6 md:grid-cols-12 md:items-center">
-          <div className="md:col-span-8">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#B4690E]">
-              ভর্তি বিজ্ঞপ্তি
+      <section className="relative overflow-hidden border-b border-[#0F3528] bg-[#144535] text-white">
+        <div className="reveal-group mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-14 sm:px-6 md:grid-cols-12 md:items-center">
+          <div className="reveal-item md:col-span-8">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#FDE68A]">
+              ভর্তি বিজ্ঞপ্তি · {currentYear}
             </p>
-            <h2 className="font-display text-2xl font-bold text-[#1B2420] sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
               নতুন শিক্ষাবর্ষে ভর্তি কার্যক্রম চলছে
             </h2>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#525F59]">
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#D1E3DA]">
               {s?.admissionNotice ||
                 'নার্সারি, কেজি এবং ১ম থেকে ৮ম শ্রেণিতে অনলাইনে ভর্তি আবেদন জমা নেওয়া হচ্ছে।'}
             </p>
           </div>
-          <div className="flex flex-col gap-3 md:col-span-4 md:items-end">
+          <div className="reveal-item flex flex-col gap-3 md:col-span-4 md:items-end">
             <Link to="/admission" className="w-full sm:w-auto">
-              <Button size="lg" variant="accent" className="w-full sm:w-auto">
+              <Button size="lg" variant="accent" className="w-full shadow-lg sm:w-auto">
                 এখনই আবেদন করুন
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
-            <Link to="/classes" className="text-sm font-medium text-[#144535] hover:underline">
-              শ্রেণি ও বিষয় তালিকা দেখুন
+            <Link to="/classes" className="text-sm font-medium text-[#FDE68A] hover:underline">
+              শ্রেণি ও বিষয় তালিকা দেখুন →
             </Link>
           </div>
         </div>
@@ -228,8 +337,8 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="overflow-hidden rounded-lg border border-[#E2DDD3] bg-white">
-            <div className="grid grid-cols-1 divide-y divide-[#E2DDD3] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5">
+          <div className="reveal-group overflow-hidden rounded-xl border border-[#E2DDD3] bg-white shadow-sm">
+            <div className="grid grid-cols-2 divide-y divide-[#E2DDD3] sm:grid-cols-2 lg:grid-cols-5">
               {(classes.length > 0
                 ? classes
                 : [
@@ -247,9 +356,9 @@ export function HomePage() {
               ).map((cls) => (
                 <div
                   key={cls.id}
-                  className="border-[#E2DDD3] p-5 transition-colors hover:bg-[#FAF9F6] sm:border-b sm:border-r"
+                  className="reveal-item border-[#E2DDD3] p-5 transition-all duration-200 hover:bg-[#F2F7F4] sm:border-b sm:border-r"
                 >
-                  <p className="text-xs font-semibold text-[#B4690E] tabular-nums">{cls.code}</p>
+                  <p className="text-xs font-bold text-[#B4690E] tabular-nums">{cls.code}</p>
                   <h3 className="mt-1 text-base font-bold text-[#1B2420]">
                     {cls.banglaName || cls.name}
                   </h3>
@@ -342,6 +451,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </div>
     </PublicShell>
   );
 }
