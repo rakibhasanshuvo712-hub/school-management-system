@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "prisma generate && tsc -p tsconfig.json",
     "start": "node dist/server.js",
+    "start:railway": "node dist/scripts/boot.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
@@ -25,8 +26,10 @@
     "helmet": "^8.1.0",
     "multer": "^2.0.0",
     "pdfkit": "^0.16.0",
+    "prisma": "^6.6.0",
     "qrcode": "^1.5.4",
     "resend": "^4.2.0",
+    "tsx": "^4.19.3",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -39,8 +42,6 @@
     "@types/node": "^22.14.0",
     "@types/pdfkit": "^0.13.9",
     "@types/qrcode": "^1.5.5",
-    "prisma": "^6.6.0",
-    "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"
   }
