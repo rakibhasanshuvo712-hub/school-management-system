@@ -39,7 +39,7 @@ export function PublicLayout({
       <header className="sticky top-0 z-40 border-b border-[#E2DDD3] bg-[#FFFFFF]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2.5" onClick={() => setMenuOpen(false)}>
-            <SchoolLogo size={36} className="shrink-0" />
+            <SchoolLogo size={42} className="shrink-0" />
             <div className="min-w-0 leading-tight">
               <p className="truncate font-display text-base font-bold text-[#144535] sm:text-lg">
                 {schoolName}
@@ -133,7 +133,7 @@ export function PublicLayout({
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
           <div>
             <div className="flex items-center gap-2.5">
-              <SchoolLogo size={32} />
+              <SchoolLogo size={38} />
               <span className="font-display text-lg font-bold text-white">{schoolName}</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">

@@ -106,7 +106,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col bg-[#1D2B3A] text-white">
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
         <Link to="/" className="flex items-center gap-2.5">
-          <SchoolLogo size={32} />
+          <SchoolLogo size={36} />
           <div className="leading-tight">
             <p className="font-display text-sm font-bold text-white">সবুজপাতা বিদ্যাপীঠ</p>
             <p className="text-[11px] text-[#CBD5E1]">{ROLE_LABEL[user.role]}</p>
