@@ -73,32 +73,32 @@ export function LedgerScrollHero({
       const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
       intro
-        .from('.hero-badge', { y: -14, opacity: 0, duration: 0.45 })
-        .from('.hero-title', { y: 26, opacity: 0, duration: 0.65 }, '-=0.25')
-        .from('.hero-sub', { y: 18, opacity: 0, duration: 0.5 }, '-=0.35')
-        .from('.hero-cta', { y: 16, opacity: 0, duration: 0.45, stagger: 0.08 }, '-=0.3')
-        .from('.hero-trust', { opacity: 0, duration: 0.45 }, '-=0.2')
+        .from('.hero-badge', { y: -8, opacity: 0, duration: 0.3, clearProps: 'transform,opacity' })
+        .from('.hero-title', { y: 14, opacity: 0, duration: 0.4, clearProps: 'transform,opacity' }, '-=0.18')
+        .from('.hero-sub', { y: 10, opacity: 0, duration: 0.35, clearProps: 'transform,opacity' }, '-=0.22')
+        .from('.hero-cta', { y: 8, opacity: 0, duration: 0.3, stagger: 0.05, clearProps: 'transform,opacity' }, '-=0.2')
+        .from('.hero-trust', { opacity: 0, duration: 0.3, clearProps: 'opacity' }, '-=0.15')
         .from(
           '.hero-ledger-frame',
-          { y: 36, opacity: 0, scale: 0.96, duration: 0.75, ease: 'power3.out' },
-          '-=0.85'
+          { y: 18, opacity: 0, scale: 0.98, duration: 0.45, ease: 'power2.out', clearProps: 'transform,opacity' },
+          '-=0.5'
         )
         .from(
           '.ledger-stage-card',
           {
-            x: 28,
+            x: 12,
             opacity: 0,
-            duration: 0.5,
-            stagger: 0.1,
-            ease: 'back.out(1.2)',
+            duration: 0.32,
+            stagger: 0.05,
+            ease: 'power2.out',
             clearProps: 'transform,opacity',
           },
-          '-=0.55'
+          '-=0.35'
         )
         .from(
           '.hero-float-pill',
-          { scale: 0.85, opacity: 0, duration: 0.5, stagger: 0.12, ease: 'back.out(1.6)' },
-          '-=0.35'
+          { scale: 0.92, opacity: 0, duration: 0.35, stagger: 0.08, ease: 'power2.out', clearProps: 'transform,opacity' },
+          '-=0.25'
         );
 
       // 2. Hand-drawn SVG brush underline animation
@@ -192,24 +192,24 @@ export function LedgerScrollHero({
             </svg>
           </h1>
 
-          <p className="hero-sub mt-5 max-w-xl text-base leading-relaxed text-[#525F59] sm:text-lg">
+          <p className="hero-sub mt-5 max-w-xl text-balance text-base leading-relaxed text-[#525F59] sm:text-lg">
             {tagline}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to={onAdmissionPath} className="hero-cta">
-              <Button size="lg" variant="primary" className="shadow-md shadow-[#144535]/20">
+          <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
+            <Link to={onAdmissionPath} className="hero-cta block w-full sm:w-auto">
+              <Button size="lg" variant="primary" className="w-full shadow-md shadow-[#144535]/20 sm:w-auto">
                 শিক্ষার্থী ভর্তি আবেদন
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
-            <Link to="/teacher-apply" className="hero-cta">
-              <Button size="lg" variant="accent" className="shadow-sm">
+            <Link to="/teacher-apply" className="hero-cta block w-full sm:w-auto">
+              <Button size="lg" variant="accent" className="w-full shadow-sm sm:w-auto">
                 শিক্ষক হিসেবে আবেদন
               </Button>
             </Link>
-            <Link to="/login" className="hero-cta">
-              <Button size="lg" variant="outline">
+            <Link to="/login" className="hero-cta block w-full sm:w-auto">
+              <Button size="lg" variant="outline" className="w-full sm:w-auto">
                 পোর্টালে লগইন
               </Button>
             </Link>

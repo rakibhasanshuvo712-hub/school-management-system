@@ -65,10 +65,19 @@ export function LoginPage() {
     register,
     handleSubmit,
     setValue,
+    reset,
+    clearErrors,
     formState: { errors },
   } = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
   });
+
+  useEffect(() => {
+    const param = params.get('role')?.toUpperCase();
+    if (param === 'ADMIN' || param === 'TEACHER' || param === 'STUDENT') {
+      setSelectedRole(param);
+    }
+  }, [params]);
 
   const meta = ROLE_META[selectedRole];
 
@@ -114,8 +123,12 @@ export function LoginPage() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setSelectedRole(role)}
-                  className={`rounded-md py-2 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                  onClick={() => {
+                    setSelectedRole(role);
+                    reset({ identifier: '', password: '' });
+                    clearErrors();
+                  }}
+                  className={`min-h-[40px] rounded-md py-2 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
                     active
                       ? 'bg-[#144535] text-white shadow-sm'
                       : 'text-[#525F59] hover:text-[#1B2420]'

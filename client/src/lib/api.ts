@@ -41,10 +41,22 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
 
   if (!res.ok) {
     throw new ApiError(
-      data?.message || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।',
+      data?.message ||
+        (contentType.includes('text/html')
+          ? 'ব্যাকএন্ড সার্ভার এখনো সংযুক্ত হয়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।'
+          : 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।'),
       res.status,
       data?.code || 'REQUEST_FAILED',
       data?.details
+    );
+  }
+
+  // Catch SPA index.html fallback when API route is not backed by a live Express server
+  if (data === null && contentType.includes('text/html')) {
+    throw new ApiError(
+      'ব্যাকএন্ড সার্ভার এখনো সংযুক্ত হয়নি। লাইভ ডাটাবেজ সংযোগ করলে এই সুবিধাটি কাজ করবে।',
+      503,
+      'BACKEND_UNAVAILABLE'
     );
   }
 

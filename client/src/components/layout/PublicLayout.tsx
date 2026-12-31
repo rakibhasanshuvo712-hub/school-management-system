@@ -35,27 +35,27 @@ export function PublicLayout({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#1B2420]">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#F7F5F0] text-[#1B2420]">
       <header className="sticky top-0 z-40 border-b border-[#E2DDD3] bg-[#FFFFFF]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5" onClick={() => setMenuOpen(false)}>
-            <SchoolLogo size={36} />
-            <div className="leading-tight">
-              <p className="font-display text-base font-bold text-[#144535] sm:text-lg">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5" onClick={() => setMenuOpen(false)}>
+            <SchoolLogo size={36} className="shrink-0" />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate font-display text-base font-bold text-[#144535] sm:text-lg">
                 {schoolName}
               </p>
-              <p className="text-[11px] text-[#525F59]">নার্সারি – ৮ম শ্রেণি</p>
+              <p className="truncate text-[11px] text-[#525F59]">নার্সারি – ৮ম শ্রেণি</p>
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
             {NAV_LINKS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  `whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-[#ECE8DF] text-[#144535]'
                       : 'text-[#525F59] hover:bg-[#F7F5F0] hover:text-[#1B2420]'
@@ -67,7 +67,7 @@ export function PublicLayout({
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
             {user ? (
               <Link to={roleHomePath(user.role)}>
                 <Button size="sm" variant="primary">
@@ -85,18 +85,19 @@ export function PublicLayout({
 
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-md border border-[#E2DDD3] md:hidden cursor-pointer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[#E2DDD3] bg-white lg:hidden cursor-pointer"
             onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="মেনু খুলুন"
+            aria-label={menuOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
+            aria-expanded={menuOpen}
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
-        {/* Mobile menu */}
+        {/* Mobile / Tablet menu */}
         {menuOpen && (
-          <div className="border-t border-[#E2DDD3] bg-white px-4 py-3 md:hidden">
-            <nav className="flex flex-col gap-1">
+          <div className="border-t border-[#E2DDD3] bg-white px-4 py-3 shadow-lg lg:hidden">
+            <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
               {NAV_LINKS.map((item) => (
                 <NavLink
                   key={item.to}
@@ -104,8 +105,8 @@ export function PublicLayout({
                   end={item.to === '/'}
                   onClick={() => setMenuOpen(false)}
                   className={({ isActive }) =>
-                    `rounded-md px-3 py-2.5 text-sm font-medium ${
-                      isActive ? 'bg-[#ECE8DF] text-[#144535]' : 'text-[#1B2420]'
+                    `flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium ${
+                      isActive ? 'bg-[#ECE8DF] text-[#144535]' : 'text-[#1B2420] hover:bg-[#F7F5F0]'
                     }`
                   }
                 >
@@ -117,7 +118,7 @@ export function PublicLayout({
                 onClick={() => setMenuOpen(false)}
                 className="mt-2"
               >
-                <Button className="w-full" variant="primary">
+                <Button className="w-full" size="lg" variant="primary">
                   {user ? 'ড্যাশবোর্ডে যান' : 'পোর্টালে লগইন'}
                 </Button>
               </Link>

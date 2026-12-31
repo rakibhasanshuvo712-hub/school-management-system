@@ -23,7 +23,6 @@ import {
   Users,
 } from 'lucide-react';
 
-gsap.registerPlugin(ScrollTrigger);
 import { apiRequest } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { PublicLayout } from '../../components/layout/PublicLayout';
@@ -32,12 +31,26 @@ import {
   Button,
   Card,
   EmptyState,
-  ErrorState,
   Input,
   Select,
   Skeleton,
   Textarea,
 } from '../../components/ui';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const DEFAULT_CLASSES = [
+  { id: 'fallback-nur', name: 'Nursery', banglaName: 'নার্সারি', code: 'NUR', order: 1, sections: [{ id: 'sec-nur', name: 'A', capacity: 35 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }] },
+  { id: 'fallback-kg', name: 'KG', banglaName: 'কেজি', code: 'KG', order: 2, sections: [{ id: 'sec-kg', name: 'A', capacity: 35 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }] },
+  { id: 'fallback-c1', name: 'Class 1', banglaName: '১ম শ্রেণি', code: 'C1', order: 3, sections: [{ id: 'sec-c1', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Religion', banglaName: 'ধর্ম ও নৈতিক শিক্ষা' } }] },
+  { id: 'fallback-c2', name: 'Class 2', banglaName: '২য় শ্রেণি', code: 'C2', order: 4, sections: [{ id: 'sec-c2', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Religion', banglaName: 'ধর্ম ও নৈতিক শিক্ষা' } }] },
+  { id: 'fallback-c3', name: 'Class 3', banglaName: '৩য় শ্রেণি', code: 'C3', order: 5, sections: [{ id: 'sec-c3', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Science', banglaName: 'বিজ্ঞান' } }, { subject: { name: 'Religion', banglaName: 'ধর্ম ও নৈতিক শিক্ষা' } }] },
+  { id: 'fallback-c4', name: 'Class 4', banglaName: '৪র্থ শ্রেণি', code: 'C4', order: 6, sections: [{ id: 'sec-c4', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Science', banglaName: 'বিজ্ঞান' } }, { subject: { name: 'Religion', banglaName: 'ধর্ম ও নৈতিক শিক্ষা' } }] },
+  { id: 'fallback-c5', name: 'Class 5', banglaName: '৫ম শ্রেণি', code: 'C5', order: 7, sections: [{ id: 'sec-c5', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Science', banglaName: 'বিজ্ঞান' } }, { subject: { name: 'Religion', banglaName: 'ধর্ম ও নৈতিক শিক্ষা' } }] },
+  { id: 'fallback-c6', name: 'Class 6', banglaName: '৬ষ্ঠ শ্রেণি', code: 'C6', order: 8, sections: [{ id: 'sec-c6', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Science', banglaName: 'বিজ্ঞান' } }, { subject: { name: 'BGS', banglaName: 'বাংলাদেশ ও বিশ্বপরিচয়' } }] },
+  { id: 'fallback-c7', name: 'Class 7', banglaName: '৭ম শ্রেণি', code: 'C7', order: 9, sections: [{ id: 'sec-c7', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Science', banglaName: 'বিজ্ঞান' } }, { subject: { name: 'BGS', banglaName: 'বাংলাদেশ ও বিশ্বপরিচয়' } }] },
+  { id: 'fallback-c8', name: 'Class 8', banglaName: '৮ম শ্রেণি', code: 'C8', order: 10, sections: [{ id: 'sec-c8', name: 'A', capacity: 40 }], classSubjects: [{ subject: { name: 'Bangla', banglaName: 'বাংলা' } }, { subject: { name: 'English', banglaName: 'ইংরেজি' } }, { subject: { name: 'Mathematics', banglaName: 'গণিত' } }, { subject: { name: 'Science', banglaName: 'বিজ্ঞান' } }, { subject: { name: 'BGS', banglaName: 'বাংলাদেশ ও বিশ্বপরিচয়' } }] },
+];
 
 function useSchoolInfo() {
   return useQuery({
@@ -107,6 +120,7 @@ export function HomePage() {
           publishedAt: string;
         }>;
       }>('/public/notices'),
+    retry: false,
   });
 
   const s = info?.settings;
@@ -125,15 +139,15 @@ export function HomePage() {
         const items = group.querySelectorAll('.reveal-item');
         if (items.length === 0) return;
         gsap.from(items, {
-          y: 28,
+          y: 16,
           opacity: 0,
-          duration: 0.6,
-          stagger: 0.08,
-          ease: 'power3.out',
+          duration: 0.42,
+          stagger: 0.05,
+          ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: group,
-            start: 'top 86%',
+            start: 'top 93%',
             once: true,
           },
         });
@@ -337,26 +351,13 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="reveal-group overflow-hidden rounded-xl border border-[#E2DDD3] bg-white shadow-sm">
-            <div className="grid grid-cols-2 divide-y divide-[#E2DDD3] sm:grid-cols-2 lg:grid-cols-5">
-              {(classes.length > 0
-                ? classes
-                : [
-                    { id: '1', name: 'Nursery', banglaName: 'নার্সারি', code: 'NUR', sections: [], classSubjects: [] },
-                    { id: '2', name: 'KG', banglaName: 'কেজি', code: 'KG', sections: [], classSubjects: [] },
-                    { id: '3', name: 'Class 1', banglaName: '১ম শ্রেণি', code: 'C1', sections: [], classSubjects: [] },
-                    { id: '4', name: 'Class 2', banglaName: '২য় শ্রেণি', code: 'C2', sections: [], classSubjects: [] },
-                    { id: '5', name: 'Class 3', banglaName: '৩য় শ্রেণি', code: 'C3', sections: [], classSubjects: [] },
-                    { id: '6', name: 'Class 4', banglaName: '৪র্থ শ্রেণি', code: 'C4', sections: [], classSubjects: [] },
-                    { id: '7', name: 'Class 5', banglaName: '৫ম শ্রেণি', code: 'C5', sections: [], classSubjects: [] },
-                    { id: '8', name: 'Class 6', banglaName: '৬ষ্ঠ শ্রেণি', code: 'C6', sections: [], classSubjects: [] },
-                    { id: '9', name: 'Class 7', banglaName: '৭ম শ্রেণি', code: 'C7', sections: [], classSubjects: [] },
-                    { id: '10', name: 'Class 8', banglaName: '৮ম শ্রেণি', code: 'C8', sections: [], classSubjects: [] },
-                  ]
-              ).map((cls) => (
-                <div
+          <div className="reveal-group overflow-hidden rounded-xl border border-[#E2DDD3] bg-[#E2DDD3] shadow-sm">
+            <div className="grid grid-cols-2 gap-px lg:grid-cols-5">
+              {(classes.length > 0 ? classes : DEFAULT_CLASSES).map((cls) => (
+                <Link
+                  to="/classes"
                   key={cls.id}
-                  className="reveal-item border-[#E2DDD3] p-5 transition-all duration-200 hover:bg-[#F2F7F4] sm:border-b sm:border-r"
+                  className="reveal-item block bg-white p-4 transition-all duration-200 hover:bg-[#F2F7F4] sm:p-5"
                 >
                   <p className="text-xs font-bold text-[#B4690E] tabular-nums">{cls.code}</p>
                   <h3 className="mt-1 text-base font-bold text-[#1B2420]">
@@ -368,7 +369,7 @@ export function HomePage() {
                       বিষয়: {cls.classSubjects.length}টি
                     </p>
                   )}
-                </div>
+                </Link>
               ))}
             </div>
           </div>
@@ -495,8 +496,9 @@ export function AboutPage() {
 // CLASSES PAGE
 // ---------------------------------------------------------------------------
 export function ClassesPage() {
-  const { data, isLoading, isError, refetch } = useSchoolInfo();
+  const { data, isLoading } = useSchoolInfo();
   const [openId, setOpenId] = useState<string | null>(null);
+  const classesList = data?.classes && data.classes.length > 0 ? data.classes : DEFAULT_CLASSES;
 
   return (
     <PublicShell>
@@ -510,9 +512,10 @@ export function ClassesPage() {
         </p>
 
         <div className="mt-8 space-y-3">
-          {isLoading && <Skeleton className="h-40 w-full" />}
-          {isError && <ErrorState onRetry={() => void refetch()} />}
-          {data?.classes.map((cls) => {
+          {isLoading ? (
+            <Skeleton className="h-40 w-full" />
+          ) : (
+            classesList.map((cls) => {
             const expanded = openId === cls.id;
             return (
               <Card key={cls.id} className="overflow-hidden">
@@ -574,7 +577,8 @@ export function ClassesPage() {
                 )}
               </Card>
             );
-          })}
+          })
+          )}
         </div>
       </div>
     </PublicShell>
@@ -677,7 +681,7 @@ export function AdmissionPage() {
                   error={errors.desiredClassId?.message}
                 >
                   <option value="">শ্রেণি নির্বাচন করুন</option>
-                  {info?.classes.map((c) => (
+                  {(info?.classes && info.classes.length > 0 ? info.classes : DEFAULT_CLASSES).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.banglaName || c.name} ({c.name})
                     </option>
@@ -777,7 +781,7 @@ export function AdmissionPage() {
 // NOTICES PAGE
 // ---------------------------------------------------------------------------
 export function NoticesPage() {
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['public', 'notices'],
     queryFn: () =>
       apiRequest<{
@@ -790,6 +794,7 @@ export function NoticesPage() {
           publishedAt: string;
         }>;
       }>('/public/notices'),
+    retry: false,
   });
 
   return (
@@ -800,9 +805,11 @@ export function NoticesPage() {
 
         <div className="mt-8 space-y-4">
           {isLoading && <Skeleton className="h-36 w-full" />}
-          {isError && <ErrorState onRetry={() => void refetch()} />}
-          {data && data.notices.length === 0 && (
-            <EmptyState title="কোনো নোটিশ পাওয়া যায়নি" />
+          {!isLoading && (!data || data.notices.length === 0) && (
+            <EmptyState
+              title="বর্তমানে কোনো প্রকাশিত নোটিশ পাওয়া যায়নি"
+              description="ব্যাকএন্ড ডাটাবেজ সংযুক্ত থাকলে অ্যাডমিনের প্রকাশিত সব নোটিশ এখানে দেখা যাবে।"
+            />
           )}
           {data?.notices.map((n) => (
             <Card key={n.id} className="p-5">
@@ -854,8 +861,9 @@ export function ContactPage() {
           <Card className="flex gap-3 p-5">
             <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#144535]" />
             <div>
-              <h2 className="text-sm font-semibold text-[#1B2420]">ফোন</h2>
-              <p className="mt-1 text-sm text-[#525F59] tabular-nums">{s?.phone || '—'}</p>
+              <h2 className="text-sm font-semibold text-[#1B2420]">ফোন / বিকাশ</h2>
+              <p className="mt-1 text-sm text-[#525F59] tabular-nums">{s?.phone || '01319124986'}</p>
+              <p className="mt-0.5 text-xs text-[#B4690E] tabular-nums">ম্যানুয়াল বিকাশ: 01319124986</p>
             </div>
           </Card>
           <Card className="flex gap-3 p-5">
