@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Plus, Trash2, CheckCircle2, Lock, Unlock, ShieldAlert, Download } from 'lucide-react';
@@ -278,10 +279,65 @@ export function AdminAdmitCardsPage() {
   const [selectedSettingId, setSelectedSettingId] = useState('');
   const [excTarget, setExcTarget] = useState<any | null>(null);
   const [reason, setReason] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const in15Days = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [settingForm, setSettingForm] = useState({
+    examId: '',
+    sectionId: '',
+    downloadStartAt: today,
+    downloadEndAt: in15Days,
+    isPublished: true,
+    blockOnDues: true,
+  });
 
   const { data: settingsData } = useQuery({
     queryKey: ['admit-cards', 'settings'],
     queryFn: () => apiRequest<{ settings: any[] }>('/admit-cards/settings'),
+  });
+
+  const { data: examsData } = useQuery({
+    queryKey: ['exams'],
+    queryFn: () => apiRequest<{ exams: any[] }>('/exams'),
+  });
+
+  const { data: academics } = useQuery({
+    queryKey: ['academics', 'overview'],
+    queryFn: () => apiRequest<any>('/academics/overview'),
+  });
+
+  const selectedExam = examsData?.exams?.find((e: any) => e.id === settingForm.examId);
+  const selectedClass = academics?.classes?.find((c: any) => c.id === selectedExam?.classId);
+
+  const createSettingMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedExam) throw new Error('একটি পরীক্ষা নির্বাচন করুন।');
+      if (!settingForm.sectionId) throw new Error('একটি শাখা নির্বাচন করুন।');
+      if (!settingForm.downloadStartAt || !settingForm.downloadEndAt) {
+        throw new Error('ডাউনলোডের শুরুর ও শেষ তারিখ দিন।');
+      }
+      return apiRequest<any>('/admit-cards/settings', {
+        method: 'POST',
+        body: {
+          examId: selectedExam.id,
+          academicYearId: selectedExam.academicYearId,
+          classId: selectedExam.classId,
+          sectionId: settingForm.sectionId,
+          downloadStartAt: settingForm.downloadStartAt,
+          downloadEndAt: `${settingForm.downloadEndAt}T23:59:59`,
+          isPublished: settingForm.isPublished,
+          blockOnDues: settingForm.blockOnDues,
+        },
+      });
+    },
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setCreateOpen(false);
+      if (res.setting?.id) setSelectedSettingId(res.setting.id);
+      void qc.invalidateQueries({ queryKey: ['admit-cards'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const activeSettingId = selectedSettingId || settingsData?.settings?.[0]?.id || '';
@@ -333,16 +389,22 @@ export function AdminAdmitCardsPage() {
     <DashboardLayout>
       <PageHeader
         eyebrow="পরীক্ষার প্রবেশপত্র"
-        title="প্রবেশপত্র যোগ্যতা ও অনুমোদন"
+        title="প্রবেশপত্র প্রকাশ, যোগ্যতা ও অনুমোদন"
+        description="এখানে আলাদা PDF ফাইল আপলোড করার প্রয়োজন নেই—পরীক্ষা ও সময়সীমা সেট করলেই সিস্টেম প্রতিটি শিক্ষার্থীর জন্য স্বয়ংক্রিয়ভাবে প্রিন্টযোগ্য PDF প্রবেশপত্র তৈরি করে।"
         actions={
           <div className="flex flex-wrap gap-2">
-            <Select value={activeSettingId} onChange={(e) => setSelectedSettingId(e.target.value)} className="w-64">
-              {settingsData?.settings?.map((s: any) => (
-                <option key={s.id} value={s.id}>
-                  {s.exam.name} — {s.schoolClass.name} ({s.section.name})
-                </option>
-              ))}
-            </Select>
+            {settingsData?.settings && settingsData.settings.length > 0 && (
+              <Select value={activeSettingId} onChange={(e) => setSelectedSettingId(e.target.value)} className="w-64">
+                {settingsData.settings.map((s: any) => (
+                  <option key={s.id} value={s.id}>
+                    {s.exam.name} — {s.schoolClass.name} ({s.section.name})
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Button variant="accent" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" /> নতুন প্রবেশপত্র প্রকাশ
+            </Button>
             <Button disabled={!activeSettingId} loading={bulkMutation.isPending} onClick={() => bulkMutation.mutate()}>
               যোগ্যদের একসাথে অনুমোদন
             </Button>
@@ -354,7 +416,22 @@ export function AdminAdmitCardsPage() {
         {isLoading ? (
           <TableSkeleton />
         ) : !eligData ? (
-          <div className="p-6"><EmptyState title="কোনো প্রবেশপত্র সেটিংস পাওয়া যায়নি" /></div>
+          <div className="p-6">
+            <EmptyState
+              title="কোনো প্রবেশপত্র সেটিংস পাওয়া যায়নি"
+              description="প্রথমে 'পরীক্ষা' পেজে একটি পরীক্ষা তৈরি করুন, এরপর এখানে 'নতুন প্রবেশপত্র প্রকাশ' বাটনে ক্লিক করে সময়সীমা সেট করুন।"
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link to="/admin/exams">
+                    <Button variant="outline">পরীক্ষা তৈরি করতে যান</Button>
+                  </Link>
+                  <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                    <Plus className="h-4 w-4" /> নতুন প্রবেশপত্র প্রকাশ
+                  </Button>
+                </div>
+              }
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -414,6 +491,98 @@ export function AdminAdmitCardsPage() {
           </div>
         )}
       </Card>
+
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="নতুন প্রবেশপত্র প্রকাশ / সেটিংস">
+        {!examsData?.exams || examsData.exams.length === 0 ? (
+          <div className="space-y-4">
+            <p className="text-sm text-[#525F59]">
+              এখনো কোনো পরীক্ষা তৈরি করা হয়নি। প্রবেশপত্র প্রকাশ করার আগে অবশ্যই একটি পরীক্ষা তৈরি করুন।
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>বন্ধ করুন</Button>
+              <Link to="/admin/exams">
+                <Button variant="primary">পরীক্ষা পেজে যান</Button>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <Select
+              label="পরীক্ষা নির্বাচন করুন *"
+              value={settingForm.examId}
+              onChange={(e) => {
+                const nextExamId = e.target.value;
+                const ex = examsData.exams.find((item: any) => item.id === nextExamId);
+                const cls = academics?.classes?.find((c: any) => c.id === ex?.classId);
+                setSettingForm({
+                  ...settingForm,
+                  examId: nextExamId,
+                  sectionId: cls?.sections?.[0]?.id || '',
+                });
+              }}
+            >
+              <option value="">পরীক্ষা বাছাই করুন</option>
+              {examsData.exams.map((ex: any) => (
+                <option key={ex.id} value={ex.id}>
+                  {ex.banglaName || ex.name} — {ex.schoolClass?.banglaName || ex.schoolClass?.name} ({ex.academicYear?.name})
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="শাখা (Section) *"
+              value={settingForm.sectionId}
+              disabled={!selectedClass}
+              onChange={(e) => setSettingForm({ ...settingForm, sectionId: e.target.value })}
+            >
+              <option value="">শাখা বাছাই করুন</option>
+              {selectedClass?.sections?.map((s: any) => (
+                <option key={s.id} value={s.id}>শাখা {s.name}</option>
+              ))}
+            </Select>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="ডাউনলোড শুরুর তারিখ *"
+                type="date"
+                value={settingForm.downloadStartAt}
+                onChange={(e) => setSettingForm({ ...settingForm, downloadStartAt: e.target.value })}
+              />
+              <Input
+                label="ডাউনলোড শেষ তারিখ *"
+                type="date"
+                value={settingForm.downloadEndAt}
+                onChange={(e) => setSettingForm({ ...settingForm, downloadEndAt: e.target.value })}
+              />
+            </div>
+
+            <label className="flex items-center gap-2 text-sm font-medium text-[#1B2420]">
+              <input
+                type="checkbox"
+                checked={settingForm.isPublished}
+                onChange={(e) => setSettingForm({ ...settingForm, isPublished: e.target.checked })}
+              />
+              শিক্ষার্থীদের জন্য প্রকাশ করুন (Published)
+            </label>
+
+            <label className="flex items-center gap-2 text-sm font-medium text-[#1B2420]">
+              <input
+                type="checkbox"
+                checked={settingForm.blockOnDues}
+                onChange={(e) => setSettingForm({ ...settingForm, blockOnDues: e.target.checked })}
+              />
+              বকেয়া থাকলে ডাউনলোড বন্ধ রাখুন (ব্যতিক্রম অনুমোদন ছাড়া)
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>বাতিল</Button>
+              <Button loading={createSettingMutation.isPending} onClick={() => createSettingMutation.mutate()}>
+                সংরক্ষণ ও প্রকাশ করুন
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={Boolean(excTarget)} onClose={() => setExcTarget(null)} title="বিশেষ বিবেচনায় প্রবেশপত্র অনুমোদন">
         <p className="mb-3 text-sm text-[#525F59]">
