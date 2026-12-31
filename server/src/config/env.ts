@@ -11,7 +11,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
   APP_URL: z.string().default('http://localhost:5173'),
-  DATABASE_URL: z.string().min(1).default('mysql://root:@localhost:3306/school_management'),
+  DATABASE_URL: z.string().min(1).default('postgresql://postgres:postgres@localhost:5432/school_management'),
   SESSION_SECRET: z.string().min(16).default('dev-only-change-me-in-production-secret'),
   SESSION_DAYS: z.coerce.number().int().positive().max(90).default(7),
   CORS_ORIGINS: z.string().optional(),
