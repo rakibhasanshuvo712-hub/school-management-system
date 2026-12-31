@@ -62,6 +62,7 @@ function useSchoolInfo() {
         }>;
       }>('/public/school-info'),
     staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }
 
@@ -116,8 +117,73 @@ export function HomePage() {
         currentYear={currentYear}
       />
 
-      {/* Admission Notice Band */}
+      {/* 3 Role-Based Portals Strip */}
       <section className="border-b border-[#E2DDD3] bg-[#FFFFFF]">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="mb-7">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#B4690E]">
+              পোর্টাল প্রবেশ
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#1B2420] sm:text-3xl">
+              তিনটি আলাদা রোল-ভিত্তিক লগইন
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <Card className="flex flex-col justify-between p-5">
+              <div>
+                <p className="text-xs font-semibold text-[#144535]">01 · ADMIN</p>
+                <h3 className="mt-1 font-display text-lg font-bold text-[#1B2420]">অ্যাডমিন প্যানেল</h3>
+                <p className="mt-1.5 text-sm text-[#525F59]">
+                  ভর্তি ও শিক্ষক আবেদন অনুমোদন, কোর্স বণ্টন, বিকাশ (01319124986) যাচাই, ফলাফল প্রকাশ ও প্রবেশপত্র নিয়ন্ত্রণ।
+                </p>
+              </div>
+              <Link to="/login?role=ADMIN" className="mt-4">
+                <Button variant="outline" size="sm" className="w-full">
+                  অ্যাডমিন লগইন →
+                </Button>
+              </Link>
+            </Card>
+            <Card className="flex flex-col justify-between border-[#FDE68A] bg-[#FFFBEB] p-5">
+              <div>
+                <p className="text-xs font-semibold text-[#92400E]">02 · TEACHER</p>
+                <h3 className="mt-1 font-display text-lg font-bold text-[#1B2420]">শিক্ষক পোর্টাল</h3>
+                <p className="mt-1.5 text-sm text-[#525F59]">
+                  প্রথমে শিক্ষক হিসেবে আবেদন করুন। অ্যাডমিন অনুমোদন করলে কোর্স/বিষয় নিয়ে নম্বর ও রেজাল্ট দিতে পারবেন।
+                </p>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <Link to="/teacher-apply" className="flex-1">
+                  <Button variant="accent" size="sm" className="w-full">
+                    আবেদন করুন
+                  </Button>
+                </Link>
+                <Link to="/login?role=TEACHER" className="flex-1">
+                  <Button variant="outline" size="sm" className="w-full">
+                    লগইন
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+            <Card className="flex flex-col justify-between p-5">
+              <div>
+                <p className="text-xs font-semibold text-[#144535]">03 · STUDENT</p>
+                <h3 className="mt-1 font-display text-lg font-bold text-[#1B2420]">শিক্ষার্থী পোর্টাল</h3>
+                <p className="mt-1.5 text-sm text-[#525F59]">
+                  বকেয়া ফি, ম্যানুয়াল বিকাশ পেমেন্ট, প্রকাশিত ফলাফল এবং পরীক্ষার প্রবেশপত্র (Exam Admit Card) ডাউনলোড।
+                </p>
+              </div>
+              <Link to="/login?role=STUDENT" className="mt-4">
+                <Button variant="primary" size="sm" className="w-full">
+                  শিক্ষার্থী লগইন →
+                </Button>
+              </Link>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Admission Notice Band */}
+      <section className="border-b border-[#E2DDD3] bg-[#F7F5F0]">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-12 sm:px-6 md:grid-cols-12 md:items-center">
           <div className="md:col-span-8">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#B4690E]">
@@ -172,6 +238,11 @@ export function HomePage() {
                     { id: '3', name: 'Class 1', banglaName: '১ম শ্রেণি', code: 'C1', sections: [], classSubjects: [] },
                     { id: '4', name: 'Class 2', banglaName: '২য় শ্রেণি', code: 'C2', sections: [], classSubjects: [] },
                     { id: '5', name: 'Class 3', banglaName: '৩য় শ্রেণি', code: 'C3', sections: [], classSubjects: [] },
+                    { id: '6', name: 'Class 4', banglaName: '৪র্থ শ্রেণি', code: 'C4', sections: [], classSubjects: [] },
+                    { id: '7', name: 'Class 5', banglaName: '৫ম শ্রেণি', code: 'C5', sections: [], classSubjects: [] },
+                    { id: '8', name: 'Class 6', banglaName: '৬ষ্ঠ শ্রেণি', code: 'C6', sections: [], classSubjects: [] },
+                    { id: '9', name: 'Class 7', banglaName: '৭ম শ্রেণি', code: 'C7', sections: [], classSubjects: [] },
+                    { id: '10', name: 'Class 8', banglaName: '৮ম শ্রেণি', code: 'C8', sections: [], classSubjects: [] },
                   ]
               ).map((cls) => (
                 <div
@@ -692,6 +763,147 @@ export function ContactPage() {
             </div>
           </Card>
         </div>
+      </div>
+    </PublicShell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// TEACHER APPLICATION PAGE (Public: Teacher applies -> Admin approves)
+// ---------------------------------------------------------------------------
+const teacherApplySchema = z.object({
+  fullName: z.string().trim().min(2, 'পূর্ণ নাম লিখুন'),
+  banglaName: z.string().optional(),
+  email: z.string().trim().email('সঠিক ইমেইল দিন'),
+  phone: z.string().trim().min(10, 'সঠিক মোবাইল নম্বর দিন'),
+  qualification: z.string().trim().min(2, 'শিক্ষাগত যোগ্যতা লিখুন'),
+  preferredSubjects: z.string().trim().min(2, 'কোন কোন বিষয় পড়াতে চান লিখুন'),
+  experience: z.string().optional(),
+  bio: z.string().optional(),
+});
+type TeacherApplyValues = z.infer<typeof teacherApplySchema>;
+
+export function TeacherApplyPage() {
+  const [submitted, setSubmitted] = useState<{ fullName: string; email: string } | null>(null);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<TeacherApplyValues>({
+    resolver: zodResolver(teacherApplySchema),
+  });
+
+  const mutation = useMutation({
+    mutationFn: (values: TeacherApplyValues) =>
+      apiRequest<{
+        success: true;
+        message: string;
+        application: { fullName: string; email: string };
+      }>('/public/teacher-applications', { method: 'POST', body: values }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setSubmitted(res.application);
+      reset();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  return (
+    <PublicShell>
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#B4690E]">
+          শিক্ষক নিয়োগ / নিবন্ধন
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-bold text-[#1B2420]">
+          শিক্ষক হিসেবে আবেদন করুন
+        </h1>
+        <p className="mt-2 text-sm text-[#525F59]">
+          আবেদন জমা দেওয়ার পর অ্যাডমিন যাচাই করে অনুমোদন করবেন। অনুমোদনের পর আপনি শিক্ষক আইডি (TCH-XXX)
+          ও অস্থায়ী পাসওয়ার্ড পাবেন এবং নির্ধারিত কোর্স/বিষয়ের নম্বর ও ফলাফল এন্ট্রি করতে পারবেন।
+        </p>
+
+        {submitted ? (
+          <Card className="mt-8 border-[#BBF7D0] bg-[#F0FDF4] p-6 text-center">
+            <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-[#166534]" />
+            <h2 className="font-display text-xl font-bold text-[#166534]">
+              শিক্ষক আবেদন সফলভাবে জমা হয়েছে
+            </h2>
+            <p className="mt-2 text-sm text-[#1B2420]">
+              আবেদনকারী: <strong>{submitted.fullName}</strong> ({submitted.email})
+              <br />
+              অ্যাডমিন অনুমোদন করলে আপনি শিক্ষক পোর্টালে লগইন করতে পারবেন।
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <Button variant="outline" onClick={() => setSubmitted(null)}>
+                নতুন আবেদন
+              </Button>
+              <Link to="/login?role=TEACHER">
+                <Button variant="primary">শিক্ষক লগইন পাতায় যান</Button>
+              </Link>
+            </div>
+          </Card>
+        ) : (
+          <Card className="mt-8 p-6">
+            <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="পূর্ণ নাম (ইংরেজি) *"
+                  placeholder="যেমন: Farhana Akter"
+                  {...register('fullName')}
+                  error={errors.fullName?.message}
+                />
+                <Input
+                  label="পূর্ণ নাম (বাংলা)"
+                  placeholder="যেমন: ফারহানা আক্তার"
+                  {...register('banglaName')}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="ইমেইল *"
+                  type="email"
+                  placeholder="teacher@example.com"
+                  {...register('email')}
+                  error={errors.email?.message}
+                />
+                <Input
+                  label="মোবাইল নম্বর *"
+                  placeholder="01XXXXXXXXX"
+                  {...register('phone')}
+                  error={errors.phone?.message}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="শিক্ষাগত যোগ্যতা *"
+                  placeholder="যেমন: B.A (Honours), M.A"
+                  {...register('qualification')}
+                  error={errors.qualification?.message}
+                />
+                <Input
+                  label="অভিজ্ঞতা (ঐচ্ছিক)"
+                  placeholder="যেমন: ২ বছর"
+                  {...register('experience')}
+                />
+              </div>
+              <Input
+                label="যে বিষয়গুলো পড়াতে চান *"
+                placeholder="যেমন: বাংলা, গণিত, ইংরেজি"
+                {...register('preferredSubjects')}
+                error={errors.preferredSubjects?.message}
+              />
+              <Textarea
+                label="সংক্ষিপ্ত পরিচিতি / মন্তব্য (ঐচ্ছিক)"
+                rows={3}
+                {...register('bio')}
+              />
+              <Button type="submit" size="lg" variant="accent" loading={mutation.isPending}>
+                শিক্ষক আবেদন জমা দিন
+              </Button>
+            </form>
+          </Card>
+        )}
       </div>
     </PublicShell>
   );

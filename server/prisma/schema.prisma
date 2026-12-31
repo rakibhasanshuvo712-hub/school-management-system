@@ -130,6 +130,7 @@ model User {
   auditLogs               AuditLog[]
   createdNotices          Notice[]                 @relation("NoticeAuthor")
   reviewedAdmissions      AdmissionApplication[]   @relation("AdmissionReviewer")
+  reviewedTeacherApps     TeacherApplication[]     @relation("TeacherAppReviewer")
   reviewedPayments        Payment[]                @relation("PaymentReviewer")
   approvedAdmitCards      AdmitCard[]              @relation("AdmitCardApprover")
   enteredResults          Result[]                 @relation("ResultTeacher")
@@ -419,6 +420,30 @@ model AdmissionApplication {
   @@index([academicYearId, desiredClassId])
   @@index([guardianPhone])
   @@map("admission_applications")
+}
+
+model TeacherApplication {
+  id                String          @id @default(cuid())
+  fullName          String          @db.VarChar(150)
+  banglaName        String?         @db.VarChar(150)
+  email             String          @db.VarChar(191)
+  phone             String          @db.VarChar(30)
+  qualification     String          @db.VarChar(150)
+  preferredSubjects String          @db.VarChar(255)
+  experience        String?         @db.VarChar(150)
+  bio               String?         @db.Text
+  status            AdmissionStatus @default(PENDING)
+  rejectReason      String?         @db.Text
+  reviewedById      String?
+  reviewedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  reviewedBy User? @relation("TeacherAppReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status])
+  @@index([email])
+  @@map("teacher_applications")
 }
 
 // ============================================================================

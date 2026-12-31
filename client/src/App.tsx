@@ -10,6 +10,7 @@ import {
   ContactPage,
   HomePage,
   NoticesPage,
+  TeacherApplyPage,
 } from './pages/public/PublicPages';
 import {
   ForgotPasswordPage,
@@ -80,6 +81,7 @@ export default function App() {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/classes" element={<ClassesPage />} />
       <Route path="/admission" element={<AdmissionPage />} />
+      <Route path="/teacher-apply" element={<TeacherApplyPage />} />
       <Route path="/notices" element={<NoticesPage />} />
       <Route path="/contact" element={<ContactPage />} />
 

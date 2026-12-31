@@ -20,6 +20,7 @@ const router = Router();
 const loginSchema = z.object({
   identifier: z.string().trim().min(1, 'ইমেইল বা আইডি দিন'),
   password: z.string().min(1, 'পাসওয়ার্ড দিন'),
+  expectedRole: z.enum(['ADMIN', 'TEACHER', 'STUDENT']).optional(),
 });
 
 const changePasswordSchema = z.object({
@@ -56,7 +57,7 @@ router.post(
   loginLimiter,
   validate({ body: loginSchema }),
   asyncHandler(async (req, res) => {
-    const { identifier, password } = req.body as z.infer<typeof loginSchema>;
+    const { identifier, password, expectedRole } = req.body as z.infer<typeof loginSchema>;
     const normalized = identifier.trim();
 
     const user = await prisma.user.findFirst({
@@ -71,6 +72,16 @@ router.post(
 
     if (!user) {
       throw new AppError('ইউজার আইডি/ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।', 401, 'INVALID_CREDENTIALS');
+    }
+
+    if (expectedRole && user.role !== expectedRole) {
+      const roleBn =
+        expectedRole === 'ADMIN' ? 'অ্যাডমিন' : expectedRole === 'TEACHER' ? 'শিক্ষক' : 'শিক্ষার্থী';
+      throw new AppError(
+        `এই অ্যাকাউন্টটি "${roleBn}" রোলের নয়। সঠিক লগইন ট্যাব নির্বাচন করুন।`,
+        403,
+        'ROLE_MISMATCH'
+      );
     }
 
     if (user.status === 'BANNED') {

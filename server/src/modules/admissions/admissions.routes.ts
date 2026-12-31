@@ -353,4 +353,197 @@ router.post(
   })
 );
 
+// ===========================================================================
+// TEACHER APPLICATIONS (Admin approves -> Teacher account + optional course)
+// ===========================================================================
+
+// GET /api/admissions/teachers
+router.get(
+  '/teachers',
+  asyncHandler(async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const applications = await prisma.teacherApplication.findMany({
+      where:
+        status && ['PENDING', 'APPROVED', 'REJECTED'].includes(status)
+          ? { status: status as 'PENDING' | 'APPROVED' | 'REJECTED' }
+          : undefined,
+      include: { reviewedBy: { select: { name: true } } },
+      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+    });
+    res.json({ success: true, applications });
+  })
+);
+
+// POST /api/admissions/teachers/:id/approve
+router.post(
+  '/teachers/:id/approve',
+  validate({
+    body: z.object({
+      designation: z.string().trim().max(100).optional().or(z.literal('')),
+      classId: z.string().optional().or(z.literal('')),
+      sectionId: z.string().optional().or(z.literal('')),
+      subjectId: z.string().optional().or(z.literal('')),
+      isClassTeacher: z.boolean().optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const { designation, classId, sectionId, subjectId, isClassTeacher } = req.body;
+    const tempPassword = generateTemporaryPassword();
+    const passwordHash = await hashPassword(tempPassword);
+
+    const outcome = await prisma.$transaction(async (tx) => {
+      const app = await tx.teacherApplication.findUnique({ where: { id } });
+      if (!app) throw new AppError('শিক্ষক আবেদনটি পাওয়া যায়নি।', 404, 'NOT_FOUND');
+      if (app.status !== 'PENDING') {
+        throw new AppError('এই আবেদনটি ইতিমধ্যেই প্রক্রিয়াকরণ করা হয়েছে।', 400, 'ALREADY_PROCESSED');
+      }
+
+      const emailTaken = await tx.user.findUnique({ where: { email: app.email.toLowerCase() } });
+      if (emailTaken) {
+        throw new AppError('এই ইমেইল দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট রয়েছে।', 409, 'EMAIL_EXISTS');
+      }
+
+      const count = await tx.teacher.count();
+      const employeeCode = `TCH-${String(count + 1).padStart(3, '0')}`;
+
+      const user = await tx.user.create({
+        data: {
+          username: employeeCode,
+          email: app.email.toLowerCase(),
+          passwordHash,
+          name: app.fullName,
+          role: 'TEACHER',
+          status: 'ACTIVE',
+          mustChangePassword: true,
+        },
+      });
+
+      const teacher = await tx.teacher.create({
+        data: {
+          userId: user.id,
+          employeeCode,
+          phone: app.phone,
+          qualification: app.qualification,
+          designation: designation || 'Assistant Teacher',
+          status: 'ACTIVE',
+        },
+      });
+
+      let assigned = false;
+      if (classId && sectionId && subjectId) {
+        const currentYear = await tx.academicYear.findFirst({
+          where: { isCurrent: true, isArchived: false },
+        });
+        if (currentYear) {
+          await tx.teacherAssignment.upsert({
+            where: {
+              academicYearId_classId_sectionId_subjectId: {
+                academicYearId: currentYear.id,
+                classId,
+                sectionId,
+                subjectId,
+              },
+            },
+            create: {
+              academicYearId: currentYear.id,
+              teacherId: teacher.id,
+              classId,
+              sectionId,
+              subjectId,
+              isClassTeacher: Boolean(isClassTeacher),
+            },
+            update: {
+              teacherId: teacher.id,
+              isClassTeacher: Boolean(isClassTeacher),
+            },
+          });
+          assigned = true;
+        }
+      }
+
+      await tx.teacherApplication.update({
+        where: { id: app.id },
+        data: {
+          status: 'APPROVED',
+          reviewedById: req.user!.id,
+          reviewedAt: new Date(),
+        },
+      });
+
+      await writeAuditLog(
+        {
+          actorId: req.user!.id,
+          actorName: req.user!.name,
+          action: 'TEACHER_APP_APPROVED',
+          entityType: 'TEACHER_APPLICATION',
+          entityId: app.id,
+          summary: `${app.fullName} এর শিক্ষক আবেদন অনুমোদিত। আইডি: ${employeeCode}${assigned ? ' (কোর্স নির্ধারিত)' : ''}।`,
+          ipAddress: req.ip,
+        },
+        tx
+      );
+
+      return { teacher, assigned };
+    });
+
+    res.json({
+      success: true,
+      message: 'শিক্ষক আবেদন অনুমোদিত হয়েছে এবং অ্যাকাউন্ট তৈরি হয়েছে।',
+      teacher: {
+        id: outcome.teacher.id,
+        employeeCode: outcome.teacher.employeeCode,
+        assignedCourse: outcome.assigned,
+      },
+      temporaryPassword: tempPassword,
+    });
+  })
+);
+
+// POST /api/admissions/teachers/:id/reject
+router.post(
+  '/teachers/:id/reject',
+  validate({
+    body: z.object({
+      reason: z.string().trim().min(3, 'বাতিলের কারণ উল্লেখ করুন').max(500),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const { reason } = req.body as { reason: string };
+
+    const app = await prisma.teacherApplication.findUnique({ where: { id } });
+    if (!app) throw new AppError('আবেদনটি পাওয়া যায়নি।', 404, 'NOT_FOUND');
+    if (app.status !== 'PENDING') {
+      throw new AppError('এই আবেদনটি ইতিমধ্যেই প্রক্রিয়াকরণ করা হয়েছে।', 400, 'ALREADY_PROCESSED');
+    }
+
+    await prisma.$transaction([
+      prisma.teacherApplication.update({
+        where: { id },
+        data: {
+          status: 'REJECTED',
+          rejectReason: reason,
+          reviewedById: req.user!.id,
+          reviewedAt: new Date(),
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          actorId: req.user!.id,
+          actorName: req.user!.name,
+          action: 'TEACHER_APP_REJECTED',
+          entityType: 'TEACHER_APPLICATION',
+          entityId: id,
+          summary: `${app.fullName} এর শিক্ষক আবেদন বাতিল করা হয়েছে।`,
+          metadata: { reason },
+          ipAddress: req.ip,
+        },
+      }),
+    ]);
+
+    res.json({ success: true, message: 'শিক্ষক আবেদনটি বাতিল করা হয়েছে।' });
+  })
+);
+
 export default router;

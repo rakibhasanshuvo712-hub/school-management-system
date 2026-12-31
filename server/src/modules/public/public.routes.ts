@@ -157,4 +157,68 @@ router.post(
   })
 );
 
+const teacherApplicationSchema = z.object({
+  fullName: z.string().trim().min(2, 'পূর্ণ নাম লিখুন').max(150),
+  banglaName: z.string().trim().max(150).optional().or(z.literal('')),
+  email: z.string().trim().email('সঠিক ইমেইল দিন'),
+  phone: z.string().trim().min(10, 'সঠিক মোবাইল নম্বর দিন').max(30),
+  qualification: z.string().trim().min(2, 'শিক্ষাগত যোগ্যতা লিখুন').max(150),
+  preferredSubjects: z.string().trim().min(2, 'পছন্দের বিষয় লিখুন').max(255),
+  experience: z.string().trim().max(150).optional().or(z.literal('')),
+  bio: z.string().trim().max(1000).optional().or(z.literal('')),
+});
+
+// POST /api/public/teacher-applications
+router.post(
+  '/teacher-applications',
+  admissionLimiter,
+  validate({ body: teacherApplicationSchema }),
+  asyncHandler(async (req, res) => {
+    const data = req.body as z.infer<typeof teacherApplicationSchema>;
+    const normalizedEmail = data.email.toLowerCase();
+
+    const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existingUser) {
+      throw new AppError(
+        'এই ইমেইল দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে লগইন করুন।',
+        409,
+        'EMAIL_EXISTS'
+      );
+    }
+
+    const existingPending = await prisma.teacherApplication.findFirst({
+      where: { email: normalizedEmail, status: 'PENDING' },
+    });
+    if (existingPending) {
+      throw new AppError(
+        'এই ইমেইল দিয়ে ইতিমধ্যেই একটি আবেদন অপেক্ষমাণ (Pending) রয়েছে।',
+        409,
+        'DUPLICATE_APPLICATION'
+      );
+    }
+
+    const application = await prisma.teacherApplication.create({
+      data: {
+        fullName: data.fullName,
+        banglaName: data.banglaName || null,
+        email: normalizedEmail,
+        phone: data.phone,
+        qualification: data.qualification,
+        preferredSubjects: data.preferredSubjects,
+        experience: data.experience || null,
+        bio: data.bio || null,
+        status: 'PENDING',
+      },
+      select: { id: true, fullName: true, email: true, status: true, createdAt: true },
+    });
+
+    res.status(201).json({
+      success: true,
+      message:
+        'শিক্ষক হিসেবে আপনার আবেদন সফলভাবে জমা হয়েছে। অ্যাডমিন অনুমোদন করলে লগইন তথ্য প্রদান করা হবে।',
+      application,
+    });
+  })
+);
+
 export default router;

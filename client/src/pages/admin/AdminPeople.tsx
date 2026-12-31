@@ -20,16 +20,28 @@ import {
 } from '../../components/ui';
 
 // ---------------------------------------------------------------------------
-// ADMISSIONS MANAGEMENT
+// ADMISSIONS MANAGEMENT (Student Admissions + Teacher Applications)
 // ---------------------------------------------------------------------------
 export function AdminAdmissionsPage() {
   const qc = useQueryClient();
+  const [tab, setTab] = useState<'STUDENTS' | 'TEACHERS'>('STUDENTS');
   const [statusFilter, setStatusFilter] = useState('PENDING');
   const [approveTarget, setApproveTarget] = useState<any | null>(null);
   const [sectionId, setSectionId] = useState('');
   const [rejectTarget, setRejectTarget] = useState<any | null>(null);
   const [rejectReason, setRejectReason] = useState('');
-  const [tempCreds, setTempCreds] = useState<{ code: string; password: string; name: string } | null>(null);
+  const [tempCreds, setTempCreds] = useState<{ code: string; password: string; name: string; label?: string } | null>(null);
+
+  // Teacher approval modal state
+  const [teacherApproveTarget, setTeacherApproveTarget] = useState<any | null>(null);
+  const [teacherCourse, setTeacherCourse] = useState({
+    designation: 'Assistant Teacher',
+    classId: '',
+    sectionId: '',
+    subjectId: '',
+    isClassTeacher: false,
+  });
+  const [teacherRejectTarget, setTeacherRejectTarget] = useState<any | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admissions', statusFilter],
@@ -37,11 +49,21 @@ export function AdminAdmissionsPage() {
       apiRequest<{ success: true; applications: any[] }>(
         `/admissions${statusFilter ? `?status=${statusFilter}` : ''}`
       ),
+    enabled: tab === 'STUDENTS',
+  });
+
+  const { data: teacherApps, isLoading: tLoading, isError: tError, refetch: tRefetch } = useQuery({
+    queryKey: ['admissions', 'teachers', statusFilter],
+    queryFn: () =>
+      apiRequest<{ success: true; applications: any[] }>(
+        `/admissions/teachers${statusFilter ? `?status=${statusFilter}` : ''}`
+      ),
+    enabled: tab === 'TEACHERS',
   });
 
   const { data: academics } = useQuery({
     queryKey: ['academics', 'overview'],
-    queryFn: () => apiRequest<{ success: true; classes: any[] }>('/academics/overview'),
+    queryFn: () => apiRequest<{ success: true; classes: any[]; subjects: any[] }>('/academics/overview'),
   });
 
   const approveMutation = useMutation({
@@ -56,6 +78,7 @@ export function AdminAdmissionsPage() {
         name: res.student.fullName,
         code: res.student.studentCode,
         password: res.temporaryPassword,
+        label: 'শিক্ষার্থী আইডি (ইউজারনেম)',
       });
       setApproveTarget(null);
       setSectionId('');
@@ -80,15 +103,64 @@ export function AdminAdmissionsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const approveTeacherMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<any>(`/admissions/teachers/${teacherApproveTarget.id}/approve`, {
+        method: 'POST',
+        body: teacherCourse,
+      }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setTempCreds({
+        name: teacherApproveTarget.fullName,
+        code: res.teacher.employeeCode,
+        password: res.temporaryPassword,
+        label: 'শিক্ষক আইডি (ইউজারনেম)',
+      });
+      setTeacherApproveTarget(null);
+      setTeacherCourse({
+        designation: 'Assistant Teacher',
+        classId: '',
+        sectionId: '',
+        subjectId: '',
+        isClassTeacher: false,
+      });
+      void qc.invalidateQueries({ queryKey: ['admissions', 'teachers'] });
+      void qc.invalidateQueries({ queryKey: ['users', 'teachers'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const rejectTeacherMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<any>(`/admissions/teachers/${teacherRejectTarget.id}/reject`, {
+        method: 'POST',
+        body: { reason: rejectReason },
+      }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setTeacherRejectTarget(null);
+      setRejectReason('');
+      void qc.invalidateQueries({ queryKey: ['admissions', 'teachers'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
   const targetSections =
     academics?.classes.find((c: any) => c.id === approveTarget?.desiredClassId)?.sections || [];
+  const teacherSections =
+    academics?.classes.find((c: any) => c.id === teacherCourse.classId)?.sections || [];
 
   return (
     <DashboardLayout>
       <PageHeader
-        eyebrow="ভর্তি ব্যবস্থাপনা"
-        title="অনলাইন ভর্তি আবেদন"
-        description="আবেদন অনুমোদন করলে একসাথে শিক্ষার্থী অ্যাকাউন্ট, আইডি, রোল, ভর্তি ফি ও প্রথম মাসের ইনভয়েস তৈরি হয়।"
+        eyebrow="ভর্তি ও নিয়োগ"
+        title={tab === 'STUDENTS' ? 'শিক্ষার্থী ভর্তি আবেদন' : 'শিক্ষক আবেদন অনুমোদন'}
+        description={
+          tab === 'STUDENTS'
+            ? 'আবেদন অনুমোদন করলে একসাথে শিক্ষার্থী অ্যাকাউন্ট, আইডি, রোল, ভর্তি ফি ও প্রথম মাসের ইনভয়েস তৈরি হয়।'
+            : 'শিক্ষক আবেদন অনুমোদন করলে শিক্ষক আইডি (TCH-XXX) তৈরি হবে এবং আপনি কোর্স/বিষয় নির্ধারণ করে দিতে পারবেন।'
+        }
         actions={
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-44">
             <option value="PENDING">অপেক্ষমাণ (Pending)</option>
@@ -99,72 +171,157 @@ export function AdminAdmissionsPage() {
         }
       />
 
-      <Card className="overflow-hidden">
-        {isLoading ? (
-          <TableSkeleton />
-        ) : isError ? (
-          <div className="p-4"><ErrorState onRetry={() => void refetch()} /></div>
-        ) : !data || data.applications.length === 0 ? (
-          <div className="p-6"><EmptyState title="কোনো ভর্তি আবেদন নেই" /></div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD3] bg-[#FAF9F6] text-xs font-semibold text-[#525F59]">
-                <tr>
-                  <th className="px-4 py-3">শিক্ষার্থী</th>
-                  <th className="px-4 py-3">শ্রেণি</th>
-                  <th className="px-4 py-3">অভিভাবক ও ফোন</th>
-                  <th className="px-4 py-3">তারিখ</th>
-                  <th className="px-4 py-3">অবস্থা</th>
-                  <th className="px-4 py-3 text-right">পদক্ষেপ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2DDD3]">
-                {data.applications.map((app: any) => (
-                  <tr key={app.id} className="hover:bg-[#FAF9F6]">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1B2420]">{app.studentName}</p>
-                      <p className="text-xs text-[#525F59]">{app.banglaName || app.gender}</p>
-                    </td>
-                    <td className="px-4 py-3">{app.desiredClass.banglaName || app.desiredClass.name}</td>
-                    <td className="px-4 py-3">
-                      <p className="text-[#1B2420]">{app.guardianName}</p>
-                      <p className="text-xs text-[#525F59] tabular-nums">{app.guardianPhone}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#525F59] tabular-nums">
-                      {formatDate(app.createdAt)}
-                    </td>
-                    <td className="px-4 py-3"><StatusBadge status={app.status} /></td>
-                    <td className="px-4 py-3 text-right">
-                      {app.status === 'PENDING' && (
-                        <div className="inline-flex gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            onClick={() => {
-                              setApproveTarget(app);
-                              const secs =
-                                academics?.classes.find((c: any) => c.id === app.desiredClassId)
-                                  ?.sections || [];
-                              setSectionId(secs[0]?.id || '');
-                            }}
-                          >
-                            <Check className="h-3.5 w-3.5" /> অনুমোদন
-                          </Button>
-                          <Button size="sm" variant="danger" onClick={() => setRejectTarget(app)}>
-                            <X className="h-3.5 w-3.5" /> বাতিল
-                          </Button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      <div className="mb-4 flex gap-2">
+        <Button
+          size="sm"
+          variant={tab === 'STUDENTS' ? 'primary' : 'outline'}
+          onClick={() => setTab('STUDENTS')}
+        >
+          শিক্ষার্থী ভর্তি
+        </Button>
+        <Button
+          size="sm"
+          variant={tab === 'TEACHERS' ? 'primary' : 'outline'}
+          onClick={() => setTab('TEACHERS')}
+        >
+          শিক্ষক আবেদন
+        </Button>
+      </div>
 
+      {tab === 'STUDENTS' ? (
+        <Card className="overflow-hidden">
+          {isLoading ? (
+            <TableSkeleton />
+          ) : isError ? (
+            <div className="p-4"><ErrorState onRetry={() => void refetch()} /></div>
+          ) : !data || data.applications.length === 0 ? (
+            <div className="p-6"><EmptyState title="কোনো ভর্তি আবেদন নেই" /></div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E2DDD3] bg-[#FAF9F6] text-xs font-semibold text-[#525F59]">
+                  <tr>
+                    <th className="px-4 py-3">শিক্ষার্থী</th>
+                    <th className="px-4 py-3">শ্রেণি</th>
+                    <th className="px-4 py-3">অভিভাবক ও ফোন</th>
+                    <th className="px-4 py-3">তারিখ</th>
+                    <th className="px-4 py-3">অবস্থা</th>
+                    <th className="px-4 py-3 text-right">পদক্ষেপ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2DDD3]">
+                  {data.applications.map((app: any) => (
+                    <tr key={app.id} className="hover:bg-[#FAF9F6]">
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-[#1B2420]">{app.studentName}</p>
+                        <p className="text-xs text-[#525F59]">{app.banglaName || app.gender}</p>
+                      </td>
+                      <td className="px-4 py-3">{app.desiredClass.banglaName || app.desiredClass.name}</td>
+                      <td className="px-4 py-3">
+                        <p className="text-[#1B2420]">{app.guardianName}</p>
+                        <p className="text-xs text-[#525F59] tabular-nums">{app.guardianPhone}</p>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#525F59] tabular-nums">
+                        {formatDate(app.createdAt)}
+                      </td>
+                      <td className="px-4 py-3"><StatusBadge status={app.status} /></td>
+                      <td className="px-4 py-3 text-right">
+                        {app.status === 'PENDING' && (
+                          <div className="inline-flex gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() => {
+                                setApproveTarget(app);
+                                const secs =
+                                  academics?.classes.find((c: any) => c.id === app.desiredClassId)
+                                    ?.sections || [];
+                                setSectionId(secs[0]?.id || '');
+                              }}
+                            >
+                              <Check className="h-3.5 w-3.5" /> অনুমোদন
+                            </Button>
+                            <Button size="sm" variant="danger" onClick={() => setRejectTarget(app)}>
+                              <X className="h-3.5 w-3.5" /> বাতিল
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          {tLoading ? (
+            <TableSkeleton />
+          ) : tError ? (
+            <div className="p-4"><ErrorState onRetry={() => void tRefetch()} /></div>
+          ) : !teacherApps || teacherApps.applications.length === 0 ? (
+            <div className="p-6"><EmptyState title="কোনো শিক্ষক আবেদন নেই" /></div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E2DDD3] bg-[#FAF9F6] text-xs font-semibold text-[#525F59]">
+                  <tr>
+                    <th className="px-4 py-3">আবেদনকারী</th>
+                    <th className="px-4 py-3">যোগ্যতা ও অভিজ্ঞতা</th>
+                    <th className="px-4 py-3">পছন্দের বিষয়</th>
+                    <th className="px-4 py-3">যোগাযোগ</th>
+                    <th className="px-4 py-3">অবস্থা</th>
+                    <th className="px-4 py-3 text-right">পদক্ষেপ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2DDD3]">
+                  {teacherApps.applications.map((app: any) => (
+                    <tr key={app.id} className="hover:bg-[#FAF9F6]">
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-[#1B2420]">{app.fullName}</p>
+                        <p className="text-xs text-[#525F59]">{app.banglaName || ''}</p>
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        <p className="font-medium text-[#1B2420]">{app.qualification}</p>
+                        <p className="text-[#525F59]">{app.experience || '—'}</p>
+                      </td>
+                      <td className="px-4 py-3 text-xs">{app.preferredSubjects}</td>
+                      <td className="px-4 py-3 text-xs">
+                        <p className="tabular-nums">{app.phone}</p>
+                        <p className="text-[#525F59]">{app.email}</p>
+                      </td>
+                      <td className="px-4 py-3"><StatusBadge status={app.status} /></td>
+                      <td className="px-4 py-3 text-right">
+                        {app.status === 'PENDING' && (
+                          <div className="inline-flex gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() => setTeacherApproveTarget(app)}
+                            >
+                              <Check className="h-3.5 w-3.5" /> অনুমোদন
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              onClick={() => setTeacherRejectTarget(app)}
+                            >
+                              <X className="h-3.5 w-3.5" /> বাতিল
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Student Approve/Reject Modals */}
       <Modal open={Boolean(approveTarget)} onClose={() => setApproveTarget(null)} title="ভর্তি অনুমোদন করুন">
         <p className="mb-4 text-sm text-[#525F59]">
           শিক্ষার্থী: <strong className="text-[#1B2420]">{approveTarget?.studentName}</strong>
@@ -197,6 +354,76 @@ export function AdminAdmissionsPage() {
         </div>
       </Modal>
 
+      {/* Teacher Approve/Reject Modals */}
+      <Modal open={Boolean(teacherApproveTarget)} onClose={() => setTeacherApproveTarget(null)} title="শিক্ষক আবেদন অনুমোদন ও কোর্স নির্ধারণ">
+        <div className="space-y-3">
+          <p className="text-sm text-[#525F59]">
+            আবেদনকারী: <strong className="text-[#1B2420]">{teacherApproveTarget?.fullName}</strong> ({teacherApproveTarget?.preferredSubjects})
+          </p>
+          <Input
+            label="পদবি"
+            value={teacherCourse.designation}
+            onChange={(e) => setTeacherCourse({ ...teacherCourse, designation: e.target.value })}
+          />
+          <p className="pt-1 text-xs font-semibold text-[#144535]">ঐচ্ছিক: এখনই প্রথম কোর্স/বিষয় নির্ধারণ করুন</p>
+          <Select
+            label="শ্রেণি"
+            value={teacherCourse.classId}
+            onChange={(e) => setTeacherCourse({ ...teacherCourse, classId: e.target.value, sectionId: '' })}
+          >
+            <option value="">পরে নির্ধারণ করব</option>
+            {academics?.classes?.map((c: any) => (
+              <option key={c.id} value={c.id}>{c.banglaName || c.name}</option>
+            ))}
+          </Select>
+          {teacherCourse.classId && (
+            <>
+              <Select
+                label="শাখা"
+                value={teacherCourse.sectionId}
+                onChange={(e) => setTeacherCourse({ ...teacherCourse, sectionId: e.target.value })}
+              >
+                <option value="">নির্বাচন করুন</option>
+                {teacherSections.map((s: any) => (
+                  <option key={s.id} value={s.id}>শাখা {s.name}</option>
+                ))}
+              </Select>
+              <Select
+                label="বিষয়"
+                value={teacherCourse.subjectId}
+                onChange={(e) => setTeacherCourse({ ...teacherCourse, subjectId: e.target.value })}
+              >
+                <option value="">নির্বাচন করুন</option>
+                {academics?.subjects?.map((s: any) => (
+                  <option key={s.id} value={s.id}>{s.banglaName || s.name}</option>
+                ))}
+              </Select>
+            </>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setTeacherApproveTarget(null)}>বাতিল</Button>
+            <Button loading={approveTeacherMutation.isPending} onClick={() => approveTeacherMutation.mutate()}>
+              অনুমোদন করুন
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={Boolean(teacherRejectTarget)} onClose={() => setTeacherRejectTarget(null)} title="শিক্ষক আবেদন বাতিল করুন">
+        <Textarea
+          label="বাতিলের কারণ"
+          rows={3}
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+        />
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setTeacherRejectTarget(null)}>ফিরে যান</Button>
+          <Button variant="danger" loading={rejectTeacherMutation.isPending} onClick={() => rejectTeacherMutation.mutate()}>
+            বাতিল নিশ্চিত করুন
+          </Button>
+        </div>
+      </Modal>
+
       <Modal
         open={Boolean(tempCreds)}
         onClose={() => setTempCreds(null)}
@@ -204,11 +431,11 @@ export function AdminAdmissionsPage() {
       >
         <div className="space-y-2 rounded-md border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm">
           <p><strong>নাম:</strong> {tempCreds?.name}</p>
-          <p><strong>শিক্ষার্থী আইডি (ইউজারনেম):</strong> <code className="font-mono font-bold">{tempCreds?.code}</code></p>
+          <p><strong>{tempCreds?.label || 'আইডি (ইউজারনেম)'}:</strong> <code className="font-mono font-bold">{tempCreds?.code}</code></p>
           <p><strong>অস্থায়ী পাসওয়ার্ড:</strong> <code className="font-mono font-bold">{tempCreds?.password}</code></p>
         </div>
         <p className="mt-3 text-xs text-[#525F59]">
-          প্রথমবার লগইনের পর শিক্ষার্থীকে অবশ্যই পাসওয়ার্ড পরিবর্তন করতে হবে।
+          প্রথমবার লগইনের পর নিরাপত্তার জন্য অবশ্যই পাসওয়ার্ড পরিবর্তন করতে হবে।
         </p>
         <div className="mt-4 flex justify-end">
           <Button onClick={() => setTempCreds(null)}>বুঝেছি</Button>

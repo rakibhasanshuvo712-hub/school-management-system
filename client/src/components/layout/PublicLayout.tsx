@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { to: '/about', label: 'পরিচিতি' },
   { to: '/classes', label: 'শ্রেণিসমূহ' },
   { to: '/admission', label: 'ভর্তি' },
+  { to: '/teacher-apply', label: 'শিক্ষক আবেদন' },
   { to: '/notices', label: 'নোটিশ' },
   { to: '/contact', label: 'যোগাযোগ' },
 ];
@@ -125,7 +126,7 @@ export function PublicLayout({
         )}
       </header>
 
-      <main className="flex-1 animate-page-enter">{children}</main>
+      <main className="flex-1">{children}</main>
 
       <footer className="border-t border-[#E2DDD3] bg-[#1D2B3A] text-[#E5E7EB]">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
