@@ -569,14 +569,15 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      const duesMap = new Map<string, { className: string; dueAmount: number; order: number }>();
+      const duesMap = new Map<string, { label: string; due: number; count: number; order: number }>();
       let totalDues = 0;
       for (const i of (openInvs.data || []) as any[]) {
         const due = Math.max(0, Number(i.totalAmount) - Number(i.paidAmount));
         totalDues += due;
         const cls = classByStudent.get(i.studentId) || { name: 'অন্যান্য', order: 99 };
-        const prev = duesMap.get(cls.name) || { className: cls.name, dueAmount: 0, order: cls.order };
-        prev.dueAmount = Number((prev.dueAmount + due).toFixed(2));
+        const prev = duesMap.get(cls.name) || { label: cls.name, due: 0, count: 0, order: cls.order };
+        prev.due = Number((prev.due + due).toFixed(2));
+        prev.count += 1;
         duesMap.set(cls.name, prev);
       }
 
@@ -600,9 +601,7 @@ Deno.serve(async (req: Request) => {
           collectedThisMonth: Number(collectedThisMonth.toFixed(2)),
           totalDues: Number(totalDues.toFixed(2)),
         },
-        duesByClass: Array.from(duesMap.values())
-          .sort((a, b) => a.order - b.order)
-          .map(({ className, dueAmount }) => ({ className, dueAmount })),
+        duesByClass: Array.from(duesMap.values()).sort((a, b) => a.order - b.order),
         recentPayments: (recentPays.data || []).map((p: any) => ({
           id: p.id,
           studentName: p.student?.fullName || '',

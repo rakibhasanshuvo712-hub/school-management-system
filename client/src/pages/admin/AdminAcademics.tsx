@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Plus, Trash2, CheckCircle2, Lock, Unlock, ShieldAlert, Download } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import { formatBDT, formatDate } from '../../lib/format';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import {
@@ -13,6 +14,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  PasswordInput,
   Select,
   StatusBadge,
   TableSkeleton,
@@ -642,8 +644,20 @@ export function AdminNoticesPage() {
       <div className="space-y-3">
         {isLoading ? (
           <TableSkeleton rows={3} />
+        ) : !data?.notices || data.notices.length === 0 ? (
+          <Card className="p-6">
+            <EmptyState
+              title="কোনো নোটিশ প্রকাশিত হয়নি"
+              description="নতুন নোটিশ প্রকাশ করতে উপরের '+ নতুন নোটিশ' বাটনে ক্লিক করুন।"
+              action={
+                <Button onClick={() => setOpen(true)}>
+                  <Plus className="h-4 w-4" /> নতুন নোটিশ
+                </Button>
+              }
+            />
+          </Card>
         ) : (
-          data?.notices?.map((n: any) => (
+          data.notices.map((n: any) => (
             <Card key={n.id} className="flex items-start justify-between gap-4 p-5">
               <div>
                 <p className="text-xs text-[#525F59]">{n.audience} · {formatDate(n.publishedAt)}</p>
@@ -772,8 +786,11 @@ export function AdminPromotionPage() {
 }
 
 export function AdminSettingsPage() {
+  const { refetch: refetchAuth } = useAuth();
   const { data } = useQuery({ queryKey: ['settings'], queryFn: () => apiRequest<{ settings: any }>('/settings') });
   const [form, setForm] = useState<any>({});
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [savingPw, setSavingPw] = useState(false);
 
   useEffect(() => {
     if (data?.settings) setForm(data.settings);
@@ -785,30 +802,87 @@ export function AdminSettingsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pwForm.currentPassword || !pwForm.newPassword) {
+      toast.error('বর্তমান ও নতুন পাসওয়ার্ড দিন।');
+      return;
+    }
+    if (pwForm.newPassword.length < 8) {
+      toast.error('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
+      return;
+    }
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      toast.error('নতুন পাসওয়ার্ড ও নিশ্চিত পাসওয়ার্ড মেলেনি।');
+      return;
+    }
+    setSavingPw(true);
+    try {
+      const res = await apiRequest<{ message: string }>('/auth/change-password', {
+        method: 'POST',
+        body: { currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword },
+      });
+      toast.success(res.message);
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      await refetchAuth();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSavingPw(false);
+    }
+  };
+
   return (
     <DashboardLayout>
-      <PageHeader eyebrow="প্রতিষ্ঠান তথ্য" title="স্কুল সেটিংস ও বিকাশ নম্বর" />
-      <Card className="max-w-2xl p-6 space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="স্কুলের নাম (ইংরেজি)" value={form.schoolName || ''} onChange={(e) => setForm({ ...form, schoolName: e.target.value })} />
-          <Input label="স্কুলের নাম (বাংলা)" value={form.banglaName || ''} onChange={(e) => setForm({ ...form, banglaName: e.target.value })} />
-        </div>
-        <Input label="ট্যাগলাইন" value={form.tagline || ''} onChange={(e) => setForm({ ...form, tagline: e.target.value })} />
-        <Textarea label="ঠিকানা" rows={2} value={form.address || ''} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="ফোন নম্বর" value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <Input label="অফিস ইমেইল" value={form.email || ''} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        </div>
-        <hr className="border-[#E2DDD3]" />
-        <h3 className="font-display text-base font-bold text-[#144535]">ম্যানুয়াল বিকাশ পেমেন্ট তথ্য</h3>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="স্কুলের বিকাশ নম্বর" value={form.bkashNumber || ''} onChange={(e) => setForm({ ...form, bkashNumber: e.target.value })} />
-          <Input label="অ্যাকাউন্ট ধরন" value={form.bkashAccountType || ''} onChange={(e) => setForm({ ...form, bkashAccountType: e.target.value })} />
-        </div>
-        <Textarea label="পেমেন্ট নির্দেশনা" rows={3} value={form.bkashInstructions || ''} onChange={(e) => setForm({ ...form, bkashInstructions: e.target.value })} />
-        <Textarea label="ভর্তি বিজ্ঞপ্তি" rows={2} value={form.admissionNotice || ''} onChange={(e) => setForm({ ...form, admissionNotice: e.target.value })} />
-        <Button loading={mutation.isPending} onClick={() => mutation.mutate()}>সেটিংস সংরক্ষণ করুন</Button>
-      </Card>
+      <PageHeader eyebrow="প্রতিষ্ঠান তথ্য ও নিরাপত্তা" title="স্কুল সেটিংস, বিকাশ নম্বর ও পাসওয়ার্ড" />
+      <div className="grid max-w-2xl gap-6">
+        <Card className="p-6">
+          <h3 className="font-display text-lg font-bold text-[#1B2420]">অ্যাডমিন পাসওয়ার্ড পরিবর্তন করুন</h3>
+          <p className="mt-1 text-xs text-[#525F59]">
+            নিরাপত্তার জন্য অস্থায়ী পাসওয়ার্ড পরিবর্তন করে নিজের গোপন পাসওয়ার্ড সেট করুন।
+          </p>
+          <form onSubmit={handleChangePassword} className="mt-4 space-y-3">
+            <PasswordInput
+              label="বর্তমান পাসওয়ার্ড"
+              value={pwForm.currentPassword}
+              onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+            />
+            <PasswordInput
+              label="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)"
+              value={pwForm.newPassword}
+              onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+            />
+            <PasswordInput
+              label="নতুন পাসওয়ার্ড নিশ্চিত করুন"
+              value={pwForm.confirmPassword}
+              onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+            />
+            <Button type="submit" loading={savingPw}>পাসওয়ার্ড আপডেট করুন</Button>
+          </form>
+        </Card>
+
+        <Card className="p-6 space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input label="স্কুলের নাম (ইংরেজি)" value={form.schoolName || ''} onChange={(e) => setForm({ ...form, schoolName: e.target.value })} />
+            <Input label="স্কুলের নাম (বাংলা)" value={form.banglaName || ''} onChange={(e) => setForm({ ...form, banglaName: e.target.value })} />
+          </div>
+          <Input label="ট্যাগলাইন" value={form.tagline || ''} onChange={(e) => setForm({ ...form, tagline: e.target.value })} />
+          <Textarea label="ঠিকানা" rows={2} value={form.address || ''} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input label="ফোন নম্বর" value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Input label="অফিস ইমেইল" value={form.email || ''} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </div>
+          <hr className="border-[#E2DDD3]" />
+          <h3 className="font-display text-base font-bold text-[#144535]">ম্যানুয়াল বিকাশ পেমেন্ট তথ্য</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input label="স্কুলের বিকাশ নম্বর" value={form.bkashNumber || ''} onChange={(e) => setForm({ ...form, bkashNumber: e.target.value })} />
+            <Input label="অ্যাকাউন্ট ধরন" value={form.bkashAccountType || ''} onChange={(e) => setForm({ ...form, bkashAccountType: e.target.value })} />
+          </div>
+          <Textarea label="পেমেন্ট নির্দেশনা" rows={3} value={form.bkashInstructions || ''} onChange={(e) => setForm({ ...form, bkashInstructions: e.target.value })} />
+          <Textarea label="ভর্তি বিজ্ঞপ্তি" rows={2} value={form.admissionNotice || ''} onChange={(e) => setForm({ ...form, admissionNotice: e.target.value })} />
+          <Button loading={mutation.isPending} onClick={() => mutation.mutate()}>সেটিংস সংরক্ষণ করুন</Button>
+        </Card>
+      </div>
     </DashboardLayout>
   );
 }

@@ -28,7 +28,7 @@ export function AdminOverviewPage() {
           collectedThisMonth: number;
           totalDues: number;
         };
-        duesByClass: Array<{ label: string; order: number; due: number; count: number }>;
+        duesByClass: Array<{ label?: string; className?: string; order?: number; due?: number; dueAmount?: number; count?: number }>;
         recentPayments: Array<{
           id: string;
           studentName: string;
@@ -43,7 +43,12 @@ export function AdminOverviewPage() {
   });
 
   const m = data?.metrics;
-  const maxDue = Math.max(1, ...(data?.duesByClass.map((d) => d.due) || [1]));
+  const duesRows = (data?.duesByClass || []).map((d) => ({
+    label: d.label || d.className || 'অন্যান্য',
+    due: Number(d.due ?? d.dueAmount ?? 0),
+    count: d.count ?? 0,
+  }));
+  const maxDue = Math.max(1, ...duesRows.map((d) => d.due));
 
   return (
     <DashboardLayout>
@@ -125,15 +130,15 @@ export function AdminOverviewPage() {
             <Card className="p-5 lg:col-span-5">
               <h2 className="font-display text-lg font-bold text-[#1B2420]">শ্রেণিভিত্তিক বকেয়া</h2>
               <p className="mb-4 text-xs text-[#525F59]">বর্তমান অপরিশোধিত ইনভয়েসের ভিত্তিতে</p>
-              {data.duesByClass.length === 0 ? (
+              {duesRows.length === 0 ? (
                 <EmptyState title="কোনো বকেয়া নেই" description="সব ইনভয়েস পরিশোধিত রয়েছে।" />
               ) : (
                 <div className="space-y-3">
-                  {data.duesByClass.map((row) => (
+                  {duesRows.map((row) => (
                     <div key={row.label}>
                       <div className="mb-1 flex items-center justify-between text-xs">
                         <span className="font-medium text-[#1B2420]">
-                          {row.label} ({row.count}টি ইনভয়েস)
+                          {row.label}{row.count > 0 ? ` (${row.count}টি ইনভয়েস)` : ''}
                         </span>
                         <span className="font-semibold text-[#991B1B] tabular-nums">
                           {formatBDT(row.due)}
