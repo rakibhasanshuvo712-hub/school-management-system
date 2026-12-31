@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Trash2, CheckCircle2, Lock, Unlock, ShieldAlert } from 'lucide-react';
-import { apiRequest } from '../../lib/api';
+import { Plus, Trash2, CheckCircle2, Lock, Unlock, ShieldAlert, Download } from 'lucide-react';
+import { apiRequest, downloadProtectedFile } from '../../lib/api';
 import { formatBDT, formatDate } from '../../lib/format';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import {
@@ -387,9 +387,23 @@ export function AdminAdmitCardsPage() {
                           </Button>
                         )}
                         {r.admitCard?.status === 'APPROVED' && (
-                          <Button size="sm" variant="danger" onClick={() => revokeMutation.mutate({ studentId: r.studentId })}>
-                            বাতিল
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                downloadProtectedFile(
+                                  `/admit-cards/${eligData.setting.examId}/download?studentId=${r.studentId}`,
+                                  `admit-card-${r.studentCode}.pdf`
+                                ).catch((e) => toast.error(e.message))
+                              }
+                            >
+                              <Download className="h-3.5 w-3.5" /> PDF
+                            </Button>
+                            <Button size="sm" variant="danger" onClick={() => revokeMutation.mutate({ studentId: r.studentId })}>
+                              বাতিল
+                            </Button>
+                          </>
                         )}
                       </div>
                     </td>

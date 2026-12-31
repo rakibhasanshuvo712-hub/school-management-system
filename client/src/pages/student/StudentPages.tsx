@@ -156,7 +156,7 @@ export function StudentFeesPage() {
               ম্যানুয়াল বিকাশ নম্বর
             </p>
             <p className="mt-1 font-display text-xl font-bold text-[#1B2420] tabular-nums">
-              {summary?.bkash?.bkashNumber || 'স্কুল অফিসে যোগাযোগ করুন'}
+              {summary?.bkash?.bkashNumber || '01319124986'}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-[#525F59]">
               {summary?.bkash?.bkashInstructions}
@@ -357,7 +357,11 @@ export function StudentAdmitCardPage() {
 
   return (
     <DashboardLayout>
-      <PageHeader eyebrow="পরীক্ষা" title="প্রবেশপত্র ডাউনলোড" />
+      <PageHeader
+        eyebrow="পরীক্ষার প্রবেশপত্র"
+        title="পরীক্ষার প্রবেশপত্র (Exam Admit Card) ডাউনলোড"
+        description="পরীক্ষার হলে প্রবেশের জন্য এই QR-কোডযুক্ত প্রবেশপত্রটি ডাউনলোড ও প্রিন্ট করে সঙ্গে আনুন।"
+      />
       {isLoading ? (
         <TableSkeleton rows={2} />
       ) : !data || data.items.length === 0 ? (

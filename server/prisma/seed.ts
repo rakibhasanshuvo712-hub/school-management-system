@@ -30,10 +30,10 @@ async function main() {
       email: 'office@example.com',
       officeHours: 'রবি–বৃহঃ, সকাল ৮:০০ – দুপুর ২:০০',
       eiin: 'DEMO-EIIN',
-      bkashNumber: '01700-000000',
-      bkashAccountType: 'Merchant / Personal (Placeholder)',
+      bkashNumber: '01319124986',
+      bkashAccountType: 'Personal / Send Money',
       bkashInstructions:
-        'উপরের নম্বরে Send Money / Payment করুন। Reference হিসেবে শিক্ষার্থীর আইডি (যেমন STU-2026-0001) ব্যবহার করুন। এরপর নিচের ফর্মে পরিমাণ, প্রেরক নম্বর ও TrxID জমা দিন।',
+        'উপরের নম্বরে (01319124986) Send Money করুন। Reference হিসেবে শিক্ষার্থীর আইডি (যেমন STU-2026-0001) লিখুন। এরপর নিচের ফর্মে পরিমাণ, প্রেরক নম্বর ও TrxID জমা দিন।',
       admissionNotice:
         'নতুন শিক্ষাবর্ষে নার্সারি, কেজি এবং ১ম থেকে ৮ম শ্রেণিতে সীমিত আসনে ভর্তি আবেদন চলছে। অনলাইনে আবেদন জমা দিয়ে অফিস থেকে অনুমোদন নিশ্চিত করুন।',
       aboutText:
