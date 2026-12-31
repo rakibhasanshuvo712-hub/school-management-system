@@ -1,0 +1,757 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BANNED
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  BANNED
+  LEFT
+  GRADUATED
+  ARCHIVED
+}
+
+enum TeacherStatus {
+  ACTIVE
+  INACTIVE
+  BANNED
+  ARCHIVED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  PROMOTED
+  GRADUATED
+  LEFT
+  ARCHIVED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum AdmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum FeeFrequency {
+  ONE_TIME
+  MONTHLY
+  ANNUAL
+  EXAM
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  BKASH_MANUAL
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ExamStatus {
+  DRAFT
+  LOCKED
+  PUBLISHED
+}
+
+enum AdmitCardStatus {
+  PENDING
+  APPROVED
+  REVOKED
+}
+
+enum NoticeAudience {
+  ALL
+  PUBLIC
+  TEACHERS
+  STUDENTS
+}
+
+// ============================================================================
+// AUTH & USERS
+// ============================================================================
+
+model User {
+  id                 String     @id @default(cuid())
+  email              String?    @unique @db.VarChar(191)
+  username           String     @unique @db.VarChar(100)
+  passwordHash       String     @db.VarChar(255)
+  name               String     @db.VarChar(150)
+  role               Role
+  status             UserStatus @default(ACTIVE)
+  emailVerifiedAt    DateTime?
+  mustChangePassword Boolean    @default(false)
+  lastLoginAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  student                 Student?
+  teacher                 Teacher?
+  auditLogs               AuditLog[]
+  createdNotices          Notice[]                 @relation("NoticeAuthor")
+  reviewedAdmissions      AdmissionApplication[]   @relation("AdmissionReviewer")
+  reviewedPayments        Payment[]                @relation("PaymentReviewer")
+  approvedAdmitCards      AdmitCard[]              @relation("AdmitCardApprover")
+  enteredResults          Result[]                 @relation("ResultTeacher")
+  uploadedFiles           UploadedFile[]
+
+  @@index([role, status])
+  @@index([name])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique @db.VarChar(128)
+  userAgent String?  @db.VarChar(255)
+  ipAddress String?  @db.VarChar(64)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  email     String    @db.VarChar(191)
+  tokenHash String    @unique @db.VarChar(128)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.VarChar(128)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+// ============================================================================
+// ACADEMICS
+// ============================================================================
+
+model AcademicYear {
+  id        String    @id @default(cuid())
+  name      String    @unique @db.VarChar(50)
+  startDate DateTime
+  endDate   DateTime
+  isCurrent Boolean   @default(false)
+  isArchived Boolean  @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  enrollments        Enrollment[]
+  teacherAssignments TeacherAssignment[]
+  feeStructures      FeeStructure[]
+  invoices           Invoice[]
+  exams              Exam[]
+  admitCardSettings  AdmitCardSetting[]
+  admissions         AdmissionApplication[]
+
+  @@index([isCurrent, isArchived])
+  @@map("academic_years")
+}
+
+model SchoolClass {
+  id        String   @id @default(cuid())
+  name      String   @unique @db.VarChar(60)
+  banglaName String? @db.VarChar(80)
+  code      String   @unique @db.VarChar(20)
+  order     Int      @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sections           Section[]
+  classSubjects      ClassSubject[]
+  enrollments        Enrollment[]
+  teacherAssignments TeacherAssignment[]
+  admissions         AdmissionApplication[]
+  feeStructures      FeeStructure[]
+  exams              Exam[]
+  admitCardSettings  AdmitCardSetting[]
+
+  @@map("classes")
+}
+
+model Section {
+  id        String   @id @default(cuid())
+  classId   String
+  name      String   @db.VarChar(40)
+  capacity  Int      @default(40)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  schoolClass        SchoolClass         @relation(fields: [classId], references: [id])
+  enrollments        Enrollment[]
+  teacherAssignments TeacherAssignment[]
+  exams              Exam[]
+  admitCardSettings  AdmitCardSetting[]
+
+  @@unique([classId, name])
+  @@index([classId])
+  @@map("sections")
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String   @db.VarChar(100)
+  banglaName String? @db.VarChar(120)
+  code      String   @unique @db.VarChar(30)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  classSubjects      ClassSubject[]
+  teacherAssignments TeacherAssignment[]
+  examSubjects       ExamSubject[]
+
+  @@map("subjects")
+}
+
+model ClassSubject {
+  id        String  @id @default(cuid())
+  classId   String
+  subjectId String
+  fullMarks Int     @default(100)
+  passMarks Int     @default(33)
+  isOptional Boolean @default(false)
+
+  schoolClass SchoolClass @relation(fields: [classId], references: [id])
+  subject     Subject     @relation(fields: [subjectId], references: [id])
+
+  @@unique([classId, subjectId])
+  @@index([classId])
+  @@index([subjectId])
+  @@map("class_subjects")
+}
+
+// ============================================================================
+// PEOPLE & ENROLLMENT
+// ============================================================================
+
+model Teacher {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  employeeCode  String        @unique @db.VarChar(40)
+  phone         String        @db.VarChar(30)
+  qualification String?       @db.VarChar(150)
+  designation   String?       @db.VarChar(100)
+  photoUrl      String?       @db.VarChar(255)
+  status        TeacherStatus @default(ACTIVE)
+  joinedAt      DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id])
+  assignments TeacherAssignment[]
+
+  @@index([status])
+  @@index([phone])
+  @@map("teachers")
+}
+
+model TeacherAssignment {
+  id             String   @id @default(cuid())
+  academicYearId String
+  teacherId      String
+  classId        String
+  sectionId      String
+  subjectId      String
+  isClassTeacher Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  teacher      Teacher      @relation(fields: [teacherId], references: [id])
+  schoolClass  SchoolClass  @relation(fields: [classId], references: [id])
+  section      Section      @relation(fields: [sectionId], references: [id])
+  subject      Subject      @relation(fields: [subjectId], references: [id])
+
+  @@unique([academicYearId, classId, sectionId, subjectId])
+  @@index([teacherId, academicYearId])
+  @@index([classId, sectionId])
+  @@map("teacher_assignments")
+}
+
+model Student {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  studentCode   String        @unique @db.VarChar(40)
+  fullName      String        @db.VarChar(150)
+  banglaName    String?       @db.VarChar(150)
+  dateOfBirth   DateTime?
+  gender        Gender
+  guardianName  String        @db.VarChar(150)
+  guardianPhone String        @db.VarChar(30)
+  guardianEmail String?       @db.VarChar(191)
+  address       String        @db.Text
+  previousSchool String?      @db.VarChar(150)
+  photoUrl      String?       @db.VarChar(255)
+  status        StudentStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id])
+  enrollments Enrollment[]
+  invoices    Invoice[]
+  payments    Payment[]
+  results     Result[]
+  admitCards  AdmitCard[]
+
+  @@index([status])
+  @@index([guardianPhone])
+  @@index([fullName])
+  @@map("students")
+}
+
+model Enrollment {
+  id             String           @id @default(cuid())
+  studentId      String
+  academicYearId String
+  classId        String
+  sectionId      String
+  rollNumber     Int
+  status         EnrollmentStatus @default(ACTIVE)
+  enrolledAt     DateTime         @default(now())
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  student      Student      @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  schoolClass  SchoolClass  @relation(fields: [classId], references: [id])
+  section      Section      @relation(fields: [sectionId], references: [id])
+
+  @@unique([studentId, academicYearId])
+  @@unique([academicYearId, classId, sectionId, rollNumber])
+  @@index([academicYearId, classId, sectionId])
+  @@index([status])
+  @@map("enrollments")
+}
+
+model AdmissionApplication {
+  id             String          @id @default(cuid())
+  academicYearId String
+  desiredClassId String
+  studentName    String          @db.VarChar(150)
+  banglaName     String?         @db.VarChar(150)
+  dateOfBirth    DateTime
+  gender         Gender
+  guardianName   String          @db.VarChar(150)
+  guardianPhone  String          @db.VarChar(30)
+  guardianEmail  String?         @db.VarChar(191)
+  address        String          @db.Text
+  previousSchool String?         @db.VarChar(150)
+  photoUrl       String?         @db.VarChar(255)
+  status         AdmissionStatus @default(PENDING)
+  rejectReason   String?         @db.Text
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  desiredClass SchoolClass  @relation(fields: [desiredClassId], references: [id])
+  reviewedBy   User?        @relation("AdmissionReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status])
+  @@index([academicYearId, desiredClassId])
+  @@index([guardianPhone])
+  @@map("admission_applications")
+}
+
+// ============================================================================
+// FEES, INVOICES & MANUAL BKASH PAYMENTS
+// ============================================================================
+
+model FeeType {
+  id          String       @id @default(cuid())
+  code        String       @unique @db.VarChar(40)
+  name        String       @db.VarChar(100)
+  banglaName  String?      @db.VarChar(120)
+  frequency   FeeFrequency
+  description String?      @db.Text
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+
+  feeStructures FeeStructure[]
+  invoices      Invoice[]
+  invoiceItems  InvoiceItem[]
+
+  @@map("fee_types")
+}
+
+model FeeStructure {
+  id             String   @id @default(cuid())
+  academicYearId String
+  classId        String
+  feeTypeId      String
+  amount         Decimal  @db.Decimal(12, 2)
+  dueDayOfMonth  Int      @default(10)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  schoolClass  SchoolClass  @relation(fields: [classId], references: [id])
+  feeType      FeeType      @relation(fields: [feeTypeId], references: [id])
+
+  @@unique([academicYearId, classId, feeTypeId])
+  @@index([academicYearId, classId])
+  @@map("fee_structures")
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  invoiceNumber  String        @unique @db.VarChar(50)
+  studentId      String
+  academicYearId String
+  feeTypeId      String
+  billingPeriod  String        @db.VarChar(30) // e.g. "2026-01", "ADMISSION", "EXAM-annual"
+  title          String        @db.VarChar(150)
+  totalAmount    Decimal       @db.Decimal(12, 2)
+  paidAmount     Decimal       @default(0.00) @db.Decimal(12, 2)
+  status         InvoiceStatus @default(UNPAID)
+  dueDate        DateTime
+  notes          String?       @db.Text
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  student      Student             @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear        @relation(fields: [academicYearId], references: [id])
+  feeType      FeeType             @relation(fields: [feeTypeId], references: [id])
+  items        InvoiceItem[]
+  allocations  PaymentAllocation[]
+
+  @@unique([studentId, academicYearId, feeTypeId, billingPeriod])
+  @@index([status, dueDate])
+  @@index([studentId, status])
+  @@index([academicYearId, billingPeriod])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  feeTypeId   String
+  description String  @db.VarChar(150)
+  amount      Decimal @db.Decimal(12, 2)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  feeType FeeType @relation(fields: [feeTypeId], references: [id])
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  studentId      String
+  method         PaymentMethod
+  amount         Decimal       @db.Decimal(12, 2)
+  senderNumber   String?       @db.VarChar(30)
+  trxId          String?       @unique @db.VarChar(80)
+  paidAt         DateTime      @default(now())
+  screenshotUrl  String?       @db.VarChar(255)
+  referenceNote  String?       @db.VarChar(255)
+  status         PaymentStatus @default(PENDING)
+  receiptNumber  String?       @unique @db.VarChar(50)
+  rejectReason   String?       @db.Text
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  student     Student             @relation(fields: [studentId], references: [id])
+  reviewedBy  User?               @relation("PaymentReviewer", fields: [reviewedById], references: [id])
+  allocations PaymentAllocation[]
+
+  @@index([status, createdAt])
+  @@index([studentId, status])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id        String   @id @default(cuid())
+  paymentId String
+  invoiceId String
+  amount    Decimal  @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+// ============================================================================
+// EXAMS & RESULTS
+// ============================================================================
+
+model Exam {
+  id             String     @id @default(cuid())
+  academicYearId String
+  classId        String
+  sectionId      String?
+  name           String     @db.VarChar(120)
+  banglaName     String?    @db.VarChar(120)
+  termCode       String     @db.VarChar(40)
+  startDate      DateTime
+  endDate        DateTime
+  status         ExamStatus @default(DRAFT)
+  publishedAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  academicYear      AcademicYear       @relation(fields: [academicYearId], references: [id])
+  schoolClass       SchoolClass        @relation(fields: [classId], references: [id])
+  section           Section?           @relation(fields: [sectionId], references: [id])
+  examSubjects      ExamSubject[]
+  admitCardSettings AdmitCardSetting[]
+  admitCards        AdmitCard[]
+
+  @@index([academicYearId, classId])
+  @@index([status])
+  @@map("exams")
+}
+
+model ExamSubject {
+  id          String    @id @default(cuid())
+  examId      String
+  subjectId   String
+  fullMarks   Int       @default(100)
+  passMarks   Int       @default(33)
+  examDate    DateTime?
+  examTime    String?   @db.VarChar(40)
+  roomNumber  String?   @db.VarChar(40)
+
+  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject Subject  @relation(fields: [subjectId], references: [id])
+  results Result[]
+
+  @@unique([examId, subjectId])
+  @@index([examId])
+  @@map("exam_subjects")
+}
+
+model Result {
+  id            String   @id @default(cuid())
+  examSubjectId String
+  studentId     String
+  marksObtained Decimal  @db.Decimal(6, 2)
+  grade         String   @db.VarChar(10)
+  gpa           Decimal  @db.Decimal(3, 2)
+  isPassed      Boolean
+  remarks       String?  @db.VarChar(150)
+  enteredById   String?
+  subjectName   String   @db.VarChar(100) // Snapshot for historical accuracy
+  fullMarks     Int      // Snapshot
+  passMarks     Int      // Snapshot
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  examSubject ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
+  student     Student     @relation(fields: [studentId], references: [id])
+  enteredBy   User?       @relation("ResultTeacher", fields: [enteredById], references: [id])
+
+  @@unique([examSubjectId, studentId])
+  @@index([studentId])
+  @@map("results")
+}
+
+// ============================================================================
+// ADMIT CARDS
+// ============================================================================
+
+model AdmitCardSetting {
+  id               String   @id @default(cuid())
+  examId           String
+  academicYearId   String
+  classId          String
+  sectionId        String
+  downloadStartAt  DateTime
+  downloadEndAt    DateTime
+  feeClearDeadline DateTime?
+  isPublished      Boolean  @default(false)
+  blockOnDues      Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  exam         Exam         @relation(fields: [examId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  schoolClass  SchoolClass  @relation(fields: [classId], references: [id])
+  section      Section      @relation(fields: [sectionId], references: [id])
+
+  @@unique([examId, classId, sectionId])
+  @@index([academicYearId, classId, sectionId])
+  @@map("admit_card_settings")
+}
+
+model AdmitCard {
+  id               String          @id @default(cuid())
+  examId           String
+  studentId        String
+  status           AdmitCardStatus @default(PENDING)
+  isException      Boolean         @default(false)
+  exceptionReason  String?         @db.Text
+  verificationCode String          @unique @db.VarChar(64)
+  approvedById     String?
+  approvedAt       DateTime?
+  revokedReason    String?         @db.Text
+  downloadCount    Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  exam       Exam    @relation(fields: [examId], references: [id])
+  student    Student @relation(fields: [studentId], references: [id])
+  approvedBy User?   @relation("AdmitCardApprover", fields: [approvedById], references: [id])
+
+  @@unique([examId, studentId])
+  @@index([status])
+  @@map("admit_cards")
+}
+
+// ============================================================================
+// NOTICES, SETTINGS, AUDIT & FILES
+// ============================================================================
+
+model Notice {
+  id          String         @id @default(cuid())
+  title       String         @db.VarChar(200)
+  body        String         @db.Text
+  audience    NoticeAudience @default(ALL)
+  isPinned    Boolean        @default(false)
+  isPublished Boolean        @default(true)
+  authorId    String?
+  publishedAt DateTime       @default(now())
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  author User? @relation("NoticeAuthor", fields: [authorId], references: [id])
+
+  @@index([audience, isPublished, publishedAt])
+  @@map("notices")
+}
+
+model SchoolSetting {
+  id                  String   @id @default("default")
+  schoolName          String   @db.VarChar(180)
+  banglaName          String   @db.VarChar(180)
+  tagline             String?  @db.VarChar(255)
+  address             String?  @db.Text
+  phone               String?  @db.VarChar(40)
+  email               String?  @db.VarChar(191)
+  officeHours         String?  @db.VarChar(120)
+  eiin                String?  @db.VarChar(40)
+  bkashNumber         String?  @db.VarChar(30)
+  bkashAccountType    String?  @db.VarChar(40)
+  bkashInstructions   String?  @db.Text
+  admissionNotice     String?  @db.Text
+  aboutText           String?  @db.Text
+  logoUrl             String?  @db.VarChar(255)
+  showGpa             Boolean  @default(true)
+  showClassPosition   Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+
+  @@map("school_settings")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorName  String?  @db.VarChar(150)
+  action     String   @db.VarChar(80)
+  entityType String   @db.VarChar(80)
+  entityId   String?  @db.VarChar(100)
+  summary    String   @db.VarChar(255)
+  metadata   Json?
+  ipAddress  String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model UploadedFile {
+  id           String   @id @default(cuid())
+  originalName String   @db.VarChar(200)
+  storedName   String   @unique @db.VarChar(200)
+  mimeType     String   @db.VarChar(80)
+  sizeBytes    Int
+  category     String   @db.VarChar(40)
+  url          String   @db.VarChar(255)
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  uploadedBy User? @relation(fields: [uploadedById], references: [id])
+
+  @@index([category])
+  @@map("uploaded_files")
+}

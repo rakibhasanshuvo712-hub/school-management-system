@@ -1,0 +1,631 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Plus, Trash2, CheckCircle2, Lock, Unlock, ShieldAlert } from 'lucide-react';
+import { apiRequest } from '../../lib/api';
+import { formatBDT, formatDate } from '../../lib/format';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Modal,
+  PageHeader,
+  Select,
+  StatusBadge,
+  TableSkeleton,
+  Textarea,
+} from '../../components/ui';
+
+// ---------------------------------------------------------------------------
+// ACADEMICS & TEACHER ASSIGNMENTS
+// ---------------------------------------------------------------------------
+export function AdminAcademicsPage() {
+  const qc = useQueryClient();
+  const [assignForm, setAssignForm] = useState({
+    academicYearId: '',
+    teacherId: '',
+    classId: '',
+    sectionId: '',
+    subjectId: '',
+    isClassTeacher: false,
+  });
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['academics', 'overview'],
+    queryFn: () => apiRequest<any>('/academics/overview'),
+  });
+  const { data: teachers } = useQuery({
+    queryKey: ['users', 'teachers'],
+    queryFn: () => apiRequest<{ teachers: any[] }>('/users/teachers'),
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: () => apiRequest<any>('/academics/assignments', { method: 'POST', body: assignForm }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      void qc.invalidateQueries({ queryKey: ['academics', 'overview'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteAssignMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/academics/assignments/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('দায়িত্বটি বাতিল করা হয়েছে।');
+      void qc.invalidateQueries({ queryKey: ['academics', 'overview'] });
+    },
+  });
+
+  const selectedClass = data?.classes?.find((c: any) => c.id === assignForm.classId);
+
+  return (
+    <DashboardLayout>
+      <PageHeader
+        eyebrow="একাডেমিক কাঠামো"
+        title="শ্রেণি, বিষয় ও শিক্ষক বণ্টন"
+        description="শিক্ষকদের নির্দিষ্ট শ্রেণি, শাখা ও বিষয়ের দায়িত্ব দিন। শিক্ষক শুধু নির্ধারিত বিষয়ে নম্বর দিতে পারবেন।"
+      />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="p-5 lg:col-span-4">
+          <h2 className="font-display text-lg font-bold text-[#1B2420]">শিক্ষককে দায়িত্ব দিন</h2>
+          <div className="mt-4 space-y-3">
+            <Select label="শিক্ষাবর্ষ" value={assignForm.academicYearId} onChange={(e) => setAssignForm({ ...assignForm, academicYearId: e.target.value })}>
+              <option value="">নির্বাচন করুন</option>
+              {data?.academicYears?.map((y: any) => <option key={y.id} value={y.id}>{y.name}</option>)}
+            </Select>
+            <Select label="শিক্ষক" value={assignForm.teacherId} onChange={(e) => setAssignForm({ ...assignForm, teacherId: e.target.value })}>
+              <option value="">নির্বাচন করুন</option>
+              {teachers?.teachers?.map((t: any) => <option key={t.id} value={t.id}>{t.user.name} ({t.employeeCode})</option>)}
+            </Select>
+            <Select label="শ্রেণি" value={assignForm.classId} onChange={(e) => setAssignForm({ ...assignForm, classId: e.target.value, sectionId: '' })}>
+              <option value="">নির্বাচন করুন</option>
+              {data?.classes?.map((c: any) => <option key={c.id} value={c.id}>{c.banglaName || c.name}</option>)}
+            </Select>
+            <Select label="শাখা" value={assignForm.sectionId} onChange={(e) => setAssignForm({ ...assignForm, sectionId: e.target.value })}>
+              <option value="">নির্বাচন করুন</option>
+              {selectedClass?.sections?.map((s: any) => <option key={s.id} value={s.id}>শাখা {s.name}</option>)}
+            </Select>
+            <Select label="বিষয়" value={assignForm.subjectId} onChange={(e) => setAssignForm({ ...assignForm, subjectId: e.target.value })}>
+              <option value="">নির্বাচন করুন</option>
+              {data?.subjects?.map((s: any) => <option key={s.id} value={s.id}>{s.banglaName || s.name}</option>)}
+            </Select>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={assignForm.isClassTeacher}
+                onChange={(e) => setAssignForm({ ...assignForm, isClassTeacher: e.target.checked })}
+              />
+              শ্রেণি শিক্ষক হিসেবে চিহ্নিত করুন
+            </label>
+            <Button className="w-full" loading={assignMutation.isPending} onClick={() => assignMutation.mutate()}>
+              দায়িত্ব নির্ধারণ করুন
+            </Button>
+          </div>
+        </Card>
+
+        <Card className="overflow-hidden lg:col-span-8">
+          <div className="border-b border-[#E2DDD3] px-5 py-4">
+            <h2 className="font-display text-lg font-bold text-[#1B2420]">বর্তমান শিক্ষক বণ্টন</h2>
+          </div>
+          {isLoading ? (
+            <TableSkeleton />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E2DDD3] bg-[#FAF9F6] text-xs font-semibold text-[#525F59]">
+                  <tr>
+                    <th className="px-4 py-3">শিক্ষক</th>
+                    <th className="px-4 py-3">শ্রেণি ও শাখা</th>
+                    <th className="px-4 py-3">বিষয়</th>
+                    <th className="px-4 py-3 text-right">মুছুন</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2DDD3]">
+                  {data?.teacherAssignments?.map((a: any) => (
+                    <tr key={a.id} className="hover:bg-[#FAF9F6]">
+                      <td className="px-4 py-3 font-medium">
+                        {a.teacher.user.name}
+                        {a.isClassTeacher && <span className="ml-2 rounded bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] text-[#166534]">Class Teacher</span>}
+                      </td>
+                      <td className="px-4 py-3">{a.schoolClass.banglaName || a.schoolClass.name} ({a.section.name})</td>
+                      <td className="px-4 py-3">{a.subject.banglaName || a.subject.name}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Button size="sm" variant="ghost" onClick={() => deleteAssignMutation.mutate(a.id)}>
+                          <Trash2 className="h-4 w-4 text-[#991B1B]" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// EXAMS & RESULTS PUBLISHING
+// ---------------------------------------------------------------------------
+export function AdminExamsPage() {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ academicYearId: '', classId: '', name: '', termCode: '', startDate: '', endDate: '' });
+
+  const { data: examsData, isLoading } = useQuery({
+    queryKey: ['exams'],
+    queryFn: () => apiRequest<{ exams: any[] }>('/exams'),
+  });
+  const { data: academics } = useQuery({
+    queryKey: ['academics', 'overview'],
+    queryFn: () => apiRequest<any>('/academics/overview'),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () => apiRequest<any>('/exams', { method: 'POST', body: form }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setOpen(false);
+      void qc.invalidateQueries({ queryKey: ['exams'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      apiRequest<any>(`/exams/${id}/status`, { method: 'PATCH', body: { status } }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      void qc.invalidateQueries({ queryKey: ['exams'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  return (
+    <DashboardLayout>
+      <PageHeader
+        eyebrow="পরীক্ষা ও ফলাফল"
+        title="পরীক্ষা ব্যবস্থাপনা"
+        actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> নতুন পরীক্ষা</Button>}
+      />
+      <Card className="overflow-hidden">
+        {isLoading ? (
+          <TableSkeleton />
+        ) : !examsData || examsData.exams.length === 0 ? (
+          <div className="p-6"><EmptyState title="কোনো পরীক্ষা তৈরি হয়নি" /></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[#E2DDD3] bg-[#FAF9F6] text-xs font-semibold text-[#525F59]">
+                <tr>
+                  <th className="px-4 py-3">পরীক্ষা</th>
+                  <th className="px-4 py-3">শ্রেণি ও শিক্ষাবর্ষ</th>
+                  <th className="px-4 py-3">তারিখ</th>
+                  <th className="px-4 py-3">অবস্থা</th>
+                  <th className="px-4 py-3 text-right">নিয়ন্ত্রণ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2DDD3]">
+                {examsData.exams.map((ex: any) => (
+                  <tr key={ex.id} className="hover:bg-[#FAF9F6]">
+                    <td className="px-4 py-3 font-semibold">{ex.banglaName || ex.name}</td>
+                    <td className="px-4 py-3">{ex.schoolClass.banglaName || ex.schoolClass.name} · {ex.academicYear.name}</td>
+                    <td className="px-4 py-3 text-xs tabular-nums">{formatDate(ex.startDate)} – {formatDate(ex.endDate)}</td>
+                    <td className="px-4 py-3"><StatusBadge status={ex.status} /></td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex gap-1.5">
+                        {ex.status === 'DRAFT' && (
+                          <Button size="sm" variant="outline" onClick={() => statusMutation.mutate({ id: ex.id, status: 'LOCKED' })}>
+                            <Lock className="h-3.5 w-3.5" /> লক
+                          </Button>
+                        )}
+                        {ex.status !== 'PUBLISHED' && (
+                          <Button size="sm" variant="primary" onClick={() => statusMutation.mutate({ id: ex.id, status: 'PUBLISHED' })}>
+                            <CheckCircle2 className="h-3.5 w-3.5" /> প্রকাশ
+                          </Button>
+                        )}
+                        {ex.status === 'LOCKED' && (
+                          <Button size="sm" variant="ghost" onClick={() => statusMutation.mutate({ id: ex.id, status: 'DRAFT' })}>
+                            <Unlock className="h-3.5 w-3.5" /> আনলক
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Modal open={open} onClose={() => setOpen(false)} title="নতুন পরীক্ষা তৈরি করুন">
+        <div className="space-y-3">
+          <Select label="শিক্ষাবর্ষ *" value={form.academicYearId} onChange={(e) => setForm({ ...form, academicYearId: e.target.value })}>
+            <option value="">নির্বাচন করুন</option>
+            {academics?.academicYears?.map((y: any) => <option key={y.id} value={y.id}>{y.name}</option>)}
+          </Select>
+          <Select label="শ্রেণি *" value={form.classId} onChange={(e) => setForm({ ...form, classId: e.target.value })}>
+            <option value="">নির্বাচন করুন</option>
+            {academics?.classes?.map((c: any) => <option key={c.id} value={c.id}>{c.banglaName || c.name}</option>)}
+          </Select>
+          <Input label="পরীক্ষার নাম *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Input label="টার্ম কোড *" placeholder="FIRST-TERM" value={form.termCode} onChange={(e) => setForm({ ...form, termCode: e.target.value })} />
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="শুরুর তারিখ *" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+            <Input label="শেষ তারিখ *" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
+            <Button loading={createMutation.isPending} onClick={() => createMutation.mutate()}>তৈরি করুন</Button>
+          </div>
+        </div>
+      </Modal>
+    </DashboardLayout>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ADMIT CARD MANAGEMENT
+// ---------------------------------------------------------------------------
+export function AdminAdmitCardsPage() {
+  const qc = useQueryClient();
+  const [selectedSettingId, setSelectedSettingId] = useState('');
+  const [excTarget, setExcTarget] = useState<any | null>(null);
+  const [reason, setReason] = useState('');
+
+  const { data: settingsData } = useQuery({
+    queryKey: ['admit-cards', 'settings'],
+    queryFn: () => apiRequest<{ settings: any[] }>('/admit-cards/settings'),
+  });
+
+  const activeSettingId = selectedSettingId || settingsData?.settings?.[0]?.id || '';
+
+  const { data: eligData, isLoading } = useQuery({
+    queryKey: ['admit-cards', 'eligibility', activeSettingId],
+    queryFn: () => apiRequest<any>(`/admit-cards/eligibility?settingId=${activeSettingId}`),
+    enabled: Boolean(activeSettingId),
+  });
+
+  const bulkMutation = useMutation({
+    mutationFn: () => apiRequest<any>('/admit-cards/bulk-approve', { method: 'POST', body: { settingId: activeSettingId } }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      void qc.invalidateQueries({ queryKey: ['admit-cards'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const exceptionMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<any>('/admit-cards/exception', {
+        method: 'POST',
+        body: { examId: eligData.setting.examId, studentId: excTarget.studentId, reason },
+      }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setExcTarget(null);
+      setReason('');
+      void qc.invalidateQueries({ queryKey: ['admit-cards'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: ({ studentId }: { studentId: string }) =>
+      apiRequest<any>('/admit-cards/revoke', {
+        method: 'POST',
+        body: { examId: eligData.setting.examId, studentId, reason: 'অ্যাডমিন কর্তৃক বাতিল' },
+      }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      void qc.invalidateQueries({ queryKey: ['admit-cards'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  return (
+    <DashboardLayout>
+      <PageHeader
+        eyebrow="পরীক্ষার প্রবেশপত্র"
+        title="প্রবেশপত্র যোগ্যতা ও অনুমোদন"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Select value={activeSettingId} onChange={(e) => setSelectedSettingId(e.target.value)} className="w-64">
+              {settingsData?.settings?.map((s: any) => (
+                <option key={s.id} value={s.id}>
+                  {s.exam.name} — {s.schoolClass.name} ({s.section.name})
+                </option>
+              ))}
+            </Select>
+            <Button disabled={!activeSettingId} loading={bulkMutation.isPending} onClick={() => bulkMutation.mutate()}>
+              যোগ্যদের একসাথে অনুমোদন
+            </Button>
+          </div>
+        }
+      />
+
+      <Card className="overflow-hidden">
+        {isLoading ? (
+          <TableSkeleton />
+        ) : !eligData ? (
+          <div className="p-6"><EmptyState title="কোনো প্রবেশপত্র সেটিংস পাওয়া যায়নি" /></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[#E2DDD3] bg-[#FAF9F6] text-xs font-semibold text-[#525F59]">
+                <tr>
+                  <th className="px-4 py-3">রোল</th>
+                  <th className="px-4 py-3">শিক্ষার্থী</th>
+                  <th className="px-4 py-3">বকেয়া</th>
+                  <th className="px-4 py-3">যোগ্যতা / কারণ</th>
+                  <th className="px-4 py-3">কার্ড অবস্থা</th>
+                  <th className="px-4 py-3 text-right">পদক্ষেপ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2DDD3]">
+                {eligData.rows.map((r: any) => (
+                  <tr key={r.studentId} className="hover:bg-[#FAF9F6]">
+                    <td className="px-4 py-3 tabular-nums font-semibold">{r.rollNumber}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium">{r.studentName}</p>
+                      <p className="text-xs text-[#525F59] tabular-nums">{r.studentCode}</p>
+                    </td>
+                    <td className="px-4 py-3 tabular-nums font-semibold text-[#991B1B]">{formatBDT(r.dueAmount)}</td>
+                    <td className="px-4 py-3 text-xs">{r.reason}</td>
+                    <td className="px-4 py-3"><StatusBadge status={r.admitCard?.status || 'PENDING'} /></td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex gap-1.5">
+                        {!r.eligible && (
+                          <Button size="sm" variant="accent" onClick={() => setExcTarget(r)}>
+                            <ShieldAlert className="h-3.5 w-3.5" /> ব্যতিক্রম অনুমোদন
+                          </Button>
+                        )}
+                        {r.admitCard?.status === 'APPROVED' && (
+                          <Button size="sm" variant="danger" onClick={() => revokeMutation.mutate({ studentId: r.studentId })}>
+                            বাতিল
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Modal open={Boolean(excTarget)} onClose={() => setExcTarget(null)} title="বিশেষ বিবেচনায় প্রবেশপত্র অনুমোদন">
+        <p className="mb-3 text-sm text-[#525F59]">
+          শিক্ষার্থী: <strong>{excTarget?.studentName}</strong> (বকেয়া: {formatBDT(excTarget?.dueAmount)})
+        </p>
+        <Textarea label="ব্যতিক্রমের লিখিত কারণ *" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setExcTarget(null)}>বাতিল</Button>
+          <Button variant="accent" loading={exceptionMutation.isPending} onClick={() => exceptionMutation.mutate()}>
+            অনুমোদন করুন
+          </Button>
+        </div>
+      </Modal>
+    </DashboardLayout>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// NOTICES, AUDIT LOGS, PROMOTION & SETTINGS
+// ---------------------------------------------------------------------------
+export function AdminNoticesPage() {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ title: '', body: '', audience: 'ALL', isPinned: false });
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['notices'],
+    queryFn: () => apiRequest<{ notices: any[] }>('/notices'),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () => apiRequest<any>('/notices', { method: 'POST', body: form }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setOpen(false);
+      setForm({ title: '', body: '', audience: 'ALL', isPinned: false });
+      void qc.invalidateQueries({ queryKey: ['notices'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/notices/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('নোটিশ মুছে ফেলা হয়েছে।');
+      void qc.invalidateQueries({ queryKey: ['notices'] });
+    },
+  });
+
+  return (
+    <DashboardLayout>
+      <PageHeader
+        eyebrow="প্রচার ও ঘোষণা"
+        title="নোটিশ বোর্ড"
+        actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> নতুন নোটিশ</Button>}
+      />
+      <div className="space-y-3">
+        {isLoading ? (
+          <TableSkeleton rows={3} />
+        ) : (
+          data?.notices?.map((n: any) => (
+            <Card key={n.id} className="flex items-start justify-between gap-4 p-5">
+              <div>
+                <p className="text-xs text-[#525F59]">{n.audience} · {formatDate(n.publishedAt)}</p>
+                <h3 className="mt-1 font-semibold text-[#1B2420]">{n.title}</h3>
+                <p className="mt-1 text-sm text-[#525F59]">{n.body}</p>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(n.id)}>
+                <Trash2 className="h-4 w-4 text-[#991B1B]" />
+              </Button>
+            </Card>
+          ))
+        )}
+      </div>
+
+      <Modal open={open} onClose={() => setOpen(false)} title="নতুন নোটিশ প্রকাশ করুন">
+        <div className="space-y-3">
+          <Input label="শিরোনাম *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          <Select label="দর্শক" value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })}>
+            <option value="ALL">সকলের জন্য</option>
+            <option value="PUBLIC">পাবলিক ওয়েবসাইট</option>
+            <option value="TEACHERS">শুধু শিক্ষক</option>
+            <option value="STUDENTS">শুধু শিক্ষার্থী</option>
+          </Select>
+          <Textarea label="বিস্তারিত *" rows={4} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.isPinned} onChange={(e) => setForm({ ...form, isPinned: e.target.checked })} />
+            শীর্ষে পিন করে রাখুন
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
+            <Button loading={createMutation.isPending} onClick={() => createMutation.mutate()}>প্রকাশ করুন</Button>
+          </div>
+        </div>
+      </Modal>
+    </DashboardLayout>
+  );
+}
+
+export function AdminAuditLogsPage() {
+  const { data, isLoading } = useQuery({
+    queryKey: ['reports', 'audit-logs'],
+    queryFn: () => apiRequest<{ logs: any[] }>('/reports/audit-logs'),
+  });
+
+  return (
+    <DashboardLayout>
+      <PageHeader eyebrow="নিরাপত্তা ও স্বচ্ছতা" title="অডিট লগ" description="গুরুত্বপূর্ণ সকল অ্যাডমিন কার্যক্রমের অপরিবর্তনীয় ইতিহাস।" />
+      <Card className="overflow-hidden">
+        {isLoading ? (
+          <TableSkeleton />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[#E2DDD3] bg-[#FAF9F6] text-xs font-semibold text-[#525F59]">
+                <tr>
+                  <th className="px-4 py-3">সময়</th>
+                  <th className="px-4 py-3">কার্যক্রম</th>
+                  <th className="px-4 py-3">সম্পাদনকারী</th>
+                  <th className="px-4 py-3">বিবরণ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2DDD3]">
+                {data?.logs?.map((log: any) => (
+                  <tr key={log.id}>
+                    <td className="px-4 py-3 text-xs tabular-nums">{formatDate(log.createdAt)}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#144535]">{log.action}</td>
+                    <td className="px-4 py-3 text-xs">{log.actorName || 'SYSTEM'}</td>
+                    <td className="px-4 py-3 text-xs text-[#525F59]">{log.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </DashboardLayout>
+  );
+}
+
+export function AdminPromotionPage() {
+  const [form, setForm] = useState({ fromYearId: '', toYearId: '', fromClassId: '', toClassId: '', toSectionId: '', graduate: false });
+  const { data } = useQuery({ queryKey: ['academics', 'overview'], queryFn: () => apiRequest<any>('/academics/overview') });
+  const mutation = useMutation({
+    mutationFn: () => apiRequest<any>('/academics/promote', { method: 'POST', body: form }),
+    onSuccess: (res) => toast.success(res.message),
+    onError: (err: Error) => toast.error(err.message),
+  });
+  const toClass = data?.classes?.find((c: any) => c.id === form.toClassId);
+
+  return (
+    <DashboardLayout>
+      <PageHeader eyebrow="শিক্ষাবর্ষ সমাপনী" title="প্রোমোশন ও আর্কাইভ" description="পুরনো কোনো ইতিহাস মুছে না ফেলে শিক্ষার্থীদের পরবর্তী শ্রেণিতে উত্তীর্ণ বা গ্র্যাজুয়েট করুন।" />
+      <Card className="max-w-xl p-6 space-y-4">
+        <Select label="বর্তমান শিক্ষাবর্ষ" value={form.fromYearId} onChange={(e) => setForm({ ...form, fromYearId: e.target.value })}>
+          <option value="">নির্বাচন করুন</option>
+          {data?.academicYears?.map((y: any) => <option key={y.id} value={y.id}>{y.name}</option>)}
+        </Select>
+        <Select label="বর্তমান শ্রেণি" value={form.fromClassId} onChange={(e) => setForm({ ...form, fromClassId: e.target.value })}>
+          <option value="">নির্বাচন করুন</option>
+          {data?.classes?.map((c: any) => <option key={c.id} value={c.id}>{c.banglaName || c.name}</option>)}
+        </Select>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" checked={form.graduate} onChange={(e) => setForm({ ...form, graduate: e.target.checked })} />
+          ৮ম শ্রেণি শেষে গ্র্যাজুয়েট / আর্কাইভ হিসেবে চিহ্নিত করুন
+        </label>
+        {!form.graduate && (
+          <>
+            <Select label="পরবর্তী শিক্ষাবর্ষ" value={form.toYearId} onChange={(e) => setForm({ ...form, toYearId: e.target.value })}>
+              <option value="">নির্বাচন করুন</option>
+              {data?.academicYears?.map((y: any) => <option key={y.id} value={y.id}>{y.name}</option>)}
+            </Select>
+            <Select label="পরবর্তী শ্রেণি" value={form.toClassId} onChange={(e) => setForm({ ...form, toClassId: e.target.value, toSectionId: '' })}>
+              <option value="">নির্বাচন করুন</option>
+              {data?.classes?.map((c: any) => <option key={c.id} value={c.id}>{c.banglaName || c.name}</option>)}
+            </Select>
+            <Select label="পরবর্তী শাখা" value={form.toSectionId} onChange={(e) => setForm({ ...form, toSectionId: e.target.value })}>
+              <option value="">নির্বাচন করুন</option>
+              {toClass?.sections?.map((s: any) => <option key={s.id} value={s.id}>শাখা {s.name}</option>)}
+            </Select>
+          </>
+        )}
+        <Button loading={mutation.isPending} onClick={() => mutation.mutate()}>সম্পন্ন করুন</Button>
+      </Card>
+    </DashboardLayout>
+  );
+}
+
+export function AdminSettingsPage() {
+  const { data } = useQuery({ queryKey: ['settings'], queryFn: () => apiRequest<{ settings: any }>('/settings') });
+  const [form, setForm] = useState<any>({});
+
+  useEffect(() => {
+    if (data?.settings) setForm(data.settings);
+  }, [data]);
+
+  const mutation = useMutation({
+    mutationFn: () => apiRequest<any>('/settings', { method: 'PUT', body: form }),
+    onSuccess: (res) => toast.success(res.message),
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  return (
+    <DashboardLayout>
+      <PageHeader eyebrow="প্রতিষ্ঠান তথ্য" title="স্কুল সেটিংস ও বিকাশ নম্বর" />
+      <Card className="max-w-2xl p-6 space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input label="স্কুলের নাম (ইংরেজি)" value={form.schoolName || ''} onChange={(e) => setForm({ ...form, schoolName: e.target.value })} />
+          <Input label="স্কুলের নাম (বাংলা)" value={form.banglaName || ''} onChange={(e) => setForm({ ...form, banglaName: e.target.value })} />
+        </div>
+        <Input label="ট্যাগলাইন" value={form.tagline || ''} onChange={(e) => setForm({ ...form, tagline: e.target.value })} />
+        <Textarea label="ঠিকানা" rows={2} value={form.address || ''} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input label="ফোন নম্বর" value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <Input label="অফিস ইমেইল" value={form.email || ''} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </div>
+        <hr className="border-[#E2DDD3]" />
+        <h3 className="font-display text-base font-bold text-[#144535]">ম্যানুয়াল বিকাশ পেমেন্ট তথ্য</h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input label="স্কুলের বিকাশ নম্বর" value={form.bkashNumber || ''} onChange={(e) => setForm({ ...form, bkashNumber: e.target.value })} />
+          <Input label="অ্যাকাউন্ট ধরন" value={form.bkashAccountType || ''} onChange={(e) => setForm({ ...form, bkashAccountType: e.target.value })} />
+        </div>
+        <Textarea label="পেমেন্ট নির্দেশনা" rows={3} value={form.bkashInstructions || ''} onChange={(e) => setForm({ ...form, bkashInstructions: e.target.value })} />
+        <Textarea label="ভর্তি বিজ্ঞপ্তি" rows={2} value={form.admissionNotice || ''} onChange={(e) => setForm({ ...form, admissionNotice: e.target.value })} />
+        <Button loading={mutation.isPending} onClick={() => mutation.mutate()}>সেটিংস সংরক্ষণ করুন</Button>
+      </Card>
+    </DashboardLayout>
+  );
+}

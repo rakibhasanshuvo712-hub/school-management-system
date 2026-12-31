@@ -1,0 +1,26 @@
+{
+  "name": "school-management-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-ready School Management System (Nursery, KG, Class 1-8) for Bangladesh, cPanel-ready.",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client && npm run build --prefix server",
+    "build:client": "npm run build --prefix client",
+    "build:server": "npm run build --prefix server",
+    "start": "node app.js",
+    "prisma:generate": "npm run prisma:generate --prefix server",
+    "prisma:migrate:dev": "npm run prisma:migrate:dev --prefix server",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy --prefix server",
+    "prisma:seed": "npm run prisma:seed --prefix server",
+    "typecheck": "npm run typecheck --prefix server && npm run typecheck --prefix client",
+    "test": "npm run test --prefix server",
+    "cron:invoices": "node server/dist/scripts/monthly-invoices.js",
+    "cron:cleanup": "node server/dist/scripts/cleanup-tokens.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
