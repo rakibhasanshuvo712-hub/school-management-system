@@ -51,6 +51,11 @@ import {
   StudentResultsPage,
 } from './pages/student/StudentPages';
 import { AccountSettingsPage } from './pages/AccountSettingsPage';
+import {
+  AttendanceManagePage,
+  ClassRoutinePage,
+  StudentAttendancePage,
+} from './pages/PortalExtras';
 
 function ProtectedRoute({
   roles,
@@ -97,6 +102,8 @@ export default function App() {
       <Route path="/admin/students" element={<ProtectedRoute roles={['ADMIN']}><AdminStudentsPage /></ProtectedRoute>} />
       <Route path="/admin/teachers" element={<ProtectedRoute roles={['ADMIN']}><AdminTeachersPage /></ProtectedRoute>} />
       <Route path="/admin/academics" element={<ProtectedRoute roles={['ADMIN']}><AdminAcademicsPage /></ProtectedRoute>} />
+      <Route path="/admin/attendance" element={<ProtectedRoute roles={['ADMIN']}><AttendanceManagePage /></ProtectedRoute>} />
+      <Route path="/admin/routine" element={<ProtectedRoute roles={['ADMIN']}><ClassRoutinePage /></ProtectedRoute>} />
       <Route path="/admin/fees" element={<ProtectedRoute roles={['ADMIN']}><AdminFeesPage /></ProtectedRoute>} />
       <Route path="/admin/invoices" element={<ProtectedRoute roles={['ADMIN']}><AdminInvoicesPage /></ProtectedRoute>} />
       <Route path="/admin/payments" element={<ProtectedRoute roles={['ADMIN']}><AdminPaymentsPage /></ProtectedRoute>} />
@@ -110,6 +117,8 @@ export default function App() {
       {/* Teacher routes */}
       <Route path="/teacher" element={<ProtectedRoute roles={['TEACHER']}><TeacherOverviewPage /></ProtectedRoute>} />
       <Route path="/teacher/students" element={<ProtectedRoute roles={['TEACHER']}><TeacherStudentsPage /></ProtectedRoute>} />
+      <Route path="/teacher/attendance" element={<ProtectedRoute roles={['TEACHER']}><AttendanceManagePage /></ProtectedRoute>} />
+      <Route path="/teacher/routine" element={<ProtectedRoute roles={['TEACHER']}><ClassRoutinePage /></ProtectedRoute>} />
       <Route path="/teacher/marks" element={<ProtectedRoute roles={['TEACHER']}><TeacherMarksPage /></ProtectedRoute>} />
       <Route path="/teacher/notices" element={<ProtectedRoute roles={['TEACHER']}><PortalNoticesPage /></ProtectedRoute>} />
       <Route path="/teacher/settings" element={<ProtectedRoute roles={['TEACHER']}><AccountSettingsPage /></ProtectedRoute>} />
@@ -117,6 +126,8 @@ export default function App() {
       {/* Student routes */}
       <Route path="/student" element={<ProtectedRoute roles={['STUDENT']}><StudentOverviewPage /></ProtectedRoute>} />
       <Route path="/student/fees" element={<ProtectedRoute roles={['STUDENT']}><StudentFeesPage /></ProtectedRoute>} />
+      <Route path="/student/attendance" element={<ProtectedRoute roles={['STUDENT']}><StudentAttendancePage /></ProtectedRoute>} />
+      <Route path="/student/routine" element={<ProtectedRoute roles={['STUDENT']}><ClassRoutinePage /></ProtectedRoute>} />
       <Route path="/student/results" element={<ProtectedRoute roles={['STUDENT']}><StudentResultsPage /></ProtectedRoute>} />
       <Route path="/student/admit-card" element={<ProtectedRoute roles={['STUDENT']}><StudentAdmitCardPage /></ProtectedRoute>} />
       <Route path="/student/notices" element={<ProtectedRoute roles={['STUDENT']}><PortalNoticesPage /></ProtectedRoute>} />

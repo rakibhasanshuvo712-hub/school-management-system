@@ -20,6 +20,8 @@ import {
   X,
   AlertTriangle,
   KeyRound,
+  CalendarCheck,
+  CalendarClock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth, UserRole } from '../../lib/auth';
@@ -40,6 +42,8 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { to: '/admin/students', label: 'শিক্ষার্থী', icon: GraduationCap },
     { to: '/admin/teachers', label: 'শিক্ষক', icon: Users },
     { to: '/admin/academics', label: 'শ্রেণি ও বিষয়', icon: BookOpen },
+    { to: '/admin/attendance', label: 'দৈনিক হাজিরা', icon: CalendarCheck },
+    { to: '/admin/routine', label: 'ক্লাস রুটিন', icon: CalendarClock },
     { to: '/admin/fees', label: 'ফি কাঠামো', icon: Wallet },
     { to: '/admin/invoices', label: 'ইনভয়েস ও বকেয়া', icon: Receipt },
     { to: '/admin/payments', label: 'পেমেন্ট যাচাই', icon: CreditCard },
@@ -53,6 +57,8 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   TEACHER: [
     { to: '/teacher', label: 'ওভারভিউ', icon: LayoutDashboard, end: true },
     { to: '/teacher/students', label: 'আমার শিক্ষার্থী', icon: GraduationCap },
+    { to: '/teacher/attendance', label: 'দৈনিক হাজিরা', icon: CalendarCheck },
+    { to: '/teacher/routine', label: 'ক্লাস রুটিন', icon: CalendarClock },
     { to: '/teacher/marks', label: 'নম্বর এন্ট্রি', icon: ClipboardCheck },
     { to: '/teacher/notices', label: 'নোটিশ', icon: Bell },
     { to: '/teacher/settings', label: 'পাসওয়ার্ড ও সেটিংস', icon: KeyRound },
@@ -60,6 +66,8 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   STUDENT: [
     { to: '/student', label: 'ওভারভিউ', icon: LayoutDashboard, end: true },
     { to: '/student/fees', label: 'ফি ও পেমেন্ট', icon: Wallet },
+    { to: '/student/attendance', label: 'আমার হাজিরা', icon: CalendarCheck },
+    { to: '/student/routine', label: 'ক্লাস রুটিন', icon: CalendarClock },
     { to: '/student/results', label: 'ফলাফল', icon: ClipboardCheck },
     { to: '/student/admit-card', label: 'প্রবেশপত্র', icon: FileBadge2 },
     { to: '/student/notices', label: 'নোটিশ', icon: Bell },

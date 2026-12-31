@@ -104,6 +104,21 @@ enum NoticeAudience {
   STUDENTS
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  LEAVE
+}
+
+enum DayOfWeek {
+  SUN
+  MON
+  TUE
+  WED
+  THU
+}
+
 // ============================================================================
 // AUTH & USERS
 // ============================================================================
@@ -135,6 +150,7 @@ model User {
   approvedAdmitCards      AdmitCard[]              @relation("AdmitCardApprover")
   enteredResults          Result[]                 @relation("ResultTeacher")
   uploadedFiles           UploadedFile[]
+  markedAttendances       AttendanceRecord[]       @relation("AttendanceMarker")
 
   @@index([role, status])
   @@index([name])
@@ -209,6 +225,8 @@ model AcademicYear {
   exams              Exam[]
   admitCardSettings  AdmitCardSetting[]
   admissions         AdmissionApplication[]
+  attendanceRecords  AttendanceRecord[]
+  routineSlots       RoutineSlot[]
 
   @@index([isCurrent, isArchived])
   @@map("academic_years")
@@ -232,6 +250,8 @@ model SchoolClass {
   feeStructures      FeeStructure[]
   exams              Exam[]
   admitCardSettings  AdmitCardSetting[]
+  attendanceRecords  AttendanceRecord[]
+  routineSlots       RoutineSlot[]
 
   @@map("classes")
 }
@@ -250,6 +270,8 @@ model Section {
   teacherAssignments TeacherAssignment[]
   exams              Exam[]
   admitCardSettings  AdmitCardSetting[]
+  attendanceRecords  AttendanceRecord[]
+  routineSlots       RoutineSlot[]
 
   @@unique([classId, name])
   @@index([classId])
@@ -268,6 +290,7 @@ model Subject {
   classSubjects      ClassSubject[]
   teacherAssignments TeacherAssignment[]
   examSubjects       ExamSubject[]
+  routineSlots       RoutineSlot[]
 
   @@map("subjects")
 }
@@ -308,6 +331,7 @@ model Teacher {
 
   user        User                @relation(fields: [userId], references: [id])
   assignments TeacherAssignment[]
+  routineSlots RoutineSlot[]
 
   @@index([status])
   @@index([phone])
@@ -360,6 +384,7 @@ model Student {
   payments    Payment[]
   results     Result[]
   admitCards  AdmitCard[]
+  attendance  AttendanceRecord[]
 
   @@index([status])
   @@index([guardianPhone])
@@ -779,4 +804,57 @@ model UploadedFile {
 
   @@index([category])
   @@map("uploaded_files")
+}
+
+// ============================================================================
+// DAILY ATTENDANCE & CLASS ROUTINE
+// ============================================================================
+
+model AttendanceRecord {
+  id             String           @id @default(cuid())
+  studentId      String
+  academicYearId String
+  classId        String
+  sectionId      String
+  date           DateTime         @db.Date
+  status         AttendanceStatus @default(PRESENT)
+  remarks        String?          @db.VarChar(150)
+  markedById     String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  student      Student      @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  schoolClass  SchoolClass  @relation(fields: [classId], references: [id])
+  section      Section      @relation(fields: [sectionId], references: [id])
+  markedBy     User?        @relation("AttendanceMarker", fields: [markedById], references: [id])
+
+  @@unique([studentId, date])
+  @@index([classId, sectionId, date])
+  @@index([studentId, date])
+  @@map("attendance_records")
+}
+
+model RoutineSlot {
+  id             String    @id @default(cuid())
+  academicYearId String
+  classId        String
+  sectionId      String
+  subjectId      String
+  teacherId      String?
+  dayOfWeek      DayOfWeek
+  startTime      String    @db.VarChar(20)
+  endTime        String    @db.VarChar(20)
+  roomNumber     String?   @db.VarChar(40)
+  createdAt      DateTime  @default(now())
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  schoolClass  SchoolClass  @relation(fields: [classId], references: [id])
+  section      Section      @relation(fields: [sectionId], references: [id])
+  subject      Subject      @relation(fields: [subjectId], references: [id])
+  teacher      Teacher?     @relation(fields: [teacherId], references: [id])
+
+  @@index([classId, sectionId, dayOfWeek])
+  @@index([teacherId, dayOfWeek])
+  @@map("routine_slots")
 }

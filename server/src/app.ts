@@ -19,6 +19,8 @@ import examsRoutes from './modules/exams/exams.routes';
 import admitCardsRoutes from './modules/admitCards/admitCards.routes';
 import noticesRoutes from './modules/notices/notices.routes';
 import reportsRoutes from './modules/reports/reports.routes';
+import attendanceRoutes from './modules/attendance/attendance.routes';
+import routineRoutes from './modules/routine/routine.routes';
 
 export function createApp() {
   const app = express();
@@ -89,6 +91,8 @@ export function createApp() {
   app.use('/api/admit-cards', admitCardsRoutes);
   app.use('/api/notices', noticesRoutes);
   app.use('/api/reports', reportsRoutes);
+  app.use('/api/attendance', attendanceRoutes);
+  app.use('/api/routine', routineRoutes);
 
   // API 404 handler
   app.use('/api', notFoundHandler);
