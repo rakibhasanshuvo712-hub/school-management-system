@@ -259,7 +259,7 @@ export function ForgotPasswordPage() {
 // ---------------------------------------------------------------------------
 const resetSchema = z
   .object({
-    newPassword: z.string().min(8, 'কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন'),
+    newPassword: z.string().min(6, 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন'),
     confirmPassword: z.string().min(1, 'পাসওয়ার্ড নিশ্চিত করুন'),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {

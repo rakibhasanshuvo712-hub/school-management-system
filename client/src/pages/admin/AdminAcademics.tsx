@@ -808,8 +808,8 @@ export function AdminSettingsPage() {
       toast.error('বর্তমান ও নতুন পাসওয়ার্ড দিন।');
       return;
     }
-    if (pwForm.newPassword.length < 8) {
-      toast.error('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
+    if (pwForm.newPassword.length < 6) {
+      toast.error('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
       return;
     }
     if (pwForm.newPassword !== pwForm.confirmPassword) {
@@ -848,7 +848,7 @@ export function AdminSettingsPage() {
               onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
             />
             <PasswordInput
-              label="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)"
+              label="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)"
               value={pwForm.newPassword}
               onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
             />

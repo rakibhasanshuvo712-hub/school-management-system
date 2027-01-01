@@ -477,7 +477,7 @@ Deno.serve(async (req: Request) => {
       const b = await readBody(req);
       const currentPassword = String(b.currentPassword || '');
       const newPassword = String(b.newPassword || '');
-      if (newPassword.length < 8) return fail('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।', 400);
+      if (newPassword.length < 6) return fail('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', 400);
 
       const { data: fullUser } = await db.from('users').select('passwordHash').eq('id', user.id).single();
       if (!fullUser || !(await bcrypt.compare(currentPassword, fullUser.passwordHash))) {

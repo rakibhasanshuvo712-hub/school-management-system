@@ -2,50 +2,42 @@
 
 ## Design Direction & Identity
 - **Style Mix:** Editorial academic ledger + Swiss grid precision + warm Bangladeshi schoolhouse heritage.
-- **Brand Name (Editable Draft):** সবুজপাতা বিদ্যাপীঠ / Sobujpata Biddyapith (Nursery, KG, Class 1–8) — admin can update name, tagline, address, phone, and bKash number from School Settings.
+- **Brand Name (Editable in Admin Settings):** সবুজপাতা বিদ্যাপীঠ / Sobujpata Biddyapith (Nursery, KG, Class 1–8).
+- **Logo:** Classic circular institutional crest (`client/src/components/brand/SchoolLogo.tsx`, `client/public/favicon.svg`).
 - **Color Palette (WCAG AA Checked):**
-  - Primary (Deep Chalkboard Green): `#144535` (white text contrast ~10.8:1)
+  - Primary (Deep Chalkboard Green): `#144535`
   - Primary Hover: `#0F3528`
-  - Secondary (Warm Ink Navy): `#1D2B3A` (headings, sidebar rail contrast ~13.9:1)
-  - Accent (Brass/Ochre Amber): `#B4690E` (sparing ~10% — key actions, due warnings, seal accents; dark text on light tint `#FEF3C7` -> `#78350F`)
+  - Secondary (Warm Ink Navy): `#1D2B3A`
+  - Accent (Brass/Ochre Amber): `#B4690E`
   - Background (Warm Paper): `#F7F5F0`
-  - Surface (Crisp Card/Table): `#FFFFFF`
+  - Surface (Card/Table): `#FFFFFF`
   - Border (Notebook Rule): `#E2DDD3`
-  - Text (Primary Ink): `#1B2420` (on `#F7F5F0` contrast ~14.1:1; on `#FFFFFF` ~15.8:1)
-  - Muted Text: `#525F59` (on `#FFFFFF` contrast ~6.5:1; on `#F7F5F0` ~5.9:1)
-  - Success: `#166534` (bg `#DCFCE7`)
-  - Warning: `#92400E` (bg `#FEF3C7`)
-  - Error: `#991B1B` (bg `#FEE2E2`)
-- **Typography:**
-  - Display Headings: `Noto Serif Bengali` + `Georgia` fallback (tight line-height 1.15–1.25)
-  - Body & UI: `Hind Siliguri` (Bengali) + `Inter` (Latin/tabular numbers via `font-variant-numeric: tabular-nums`)
-  - Scale: `12 / 14 / 16 / 20 / 28 / 40 / 56px`
-- **Spacing Scale:** `4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96px`
-- **Visual Signature:** Fine notebook-rule borders (`1px solid #E2DDD3`), subtle vertical emerald/brass index rail, and clean academic stamp/seal badges. No purple gradients, no glassmorphism, no emoji icons.
-- **Animation Metaphor:** *Opening a neatly bound school register / ledger* — pages settle crisply into alignment with calm authority.
-- **Animation System:** `gsap` + `ScrollTrigger` + `lenis` for the homepage pinned scroll hero (an illustrated school admission ledger unfolding from Nursery → KG → Class 8 with progress markers) and subtle scroll reveals; CSS transitions (150–250ms) for micro-interactions (hover, press, focus, modal/drawer). Full `prefers-reduced-motion` support.
+  - Text (Primary Ink): `#1B2420` | Muted: `#525F59`
+  - Success: `#166534` | Warning: `#92400E` | Error: `#991B1B`
+- **Typography:** `Noto Serif Bengali` (headings) + `Hind Siliguri` (Bengali UI) + `Inter` (Latin/tabular numbers).
+- **Animation:** `gsap` + `ScrollTrigger` + `lenis` on the public homepage with `prefers-reduced-motion` support; fast CSS transitions (150–250ms) inside dashboards.
+
+## Active Production Architecture
+- **Frontend:** React + Vite deployed publicly on **Vercel** (`https://sobujpata-biddyapith.vercel.app`, `ssoProtection: false`).
+- **API:** **Supabase Edge Function** (`supabase/functions/school-api/index.ts`), proxied same-origin via `vercel.json` (`/api/(.*)`).
+- **Database:** **Supabase PostgreSQL** (`gejdsslopwvcblufbafz`, region `ap-southeast-1`, 32 tables, RLS enabled on 19 sensitive tables).
+- **No Neon / No Paid Railway:** Switched to permanent free-tier Supabase PostgreSQL + Edge Functions + public Vercel frontend.
+- **Legacy/Optional Express Server (`server/`):** Retained for local development or standalone Node.js/cPanel deployment (`provider = "postgresql"` in `server/prisma/schema.prisma`).
 
 ## Key Architectural Decisions
-- **Auth:** Custom DB-backed `httpOnly` session cookies (`sessions` table storing SHA-256 hash of random tokens, `bcryptjs` password hashing, `mustChangePassword` enforcement, single-use hashed verification/reset tokens). Chosen over BetterAuth to eliminate adapter/ESM friction with Prisma + MySQL + Express on cPanel Node.js shared hosting while keeping RBAC and session invalidation transparent for a Programming Hero Batch 14 developer.
-- **Database:** MySQL via Prisma ORM (`Decimal(12,2)` for all monetary fields — never floating point). No hard deletes of academic/financial records.
-- **Payments:** Manual bKash verification flow (no SSLCommerz/gateway). Duplicate `trxId` blocked at DB level. Overpayments are blocked with a clear message showing the maximum payable amount so ledger accounting stays unambiguous in v1.
-- **Single-Domain Deployment:** Express serves `client/dist` in production on `process.env.PORT`. `app.js` at repo root serves as the cPanel Setup Node.js App startup file.
-- **Email:** Resend API (`RESEND_API_KEY`, `EMAIL_FROM`). Safe graceful degradation when unconfigured.
+- **Auth:** Custom DB-backed `httpOnly; Secure; SameSite=Lax` session cookies (`sessions` table storing SHA-256 hashes of random tokens) and `bcryptjs` password hashing.
+- **Password Policy (Relaxed):** Minimum **6 characters** across frontend validation, Supabase Edge Function (`school-api`), Express routes, and `create-admin.ts` — no mandatory uppercase, digit, or symbol rules. Every password field includes an accessible eye show/hide toggle.
+- **Payments:** Manual bKash verification (`01319124986`, editable in School Settings). Duplicate `trxId` blocked; approval allocates to oldest unpaid invoices first and generates PDF receipts.
+- **Admit Cards:** Auto-generated printable PDF admit cards via `pdf-lib` (no manual PDF upload needed). Admin creates exams (`/admin/exams`), publishes admit card settings (`/admin/admit-cards` → `+ নতুন প্রবেশপত্র প্রকাশ`), and bulk-approves eligible students or grants written exceptions.
+- **Email:** Resend API (`RESEND_API_KEY`, `EMAIL_FROM`). Safe fallback when unconfigured; admin manual password reset always works.
 
-## Build Progress
-- [x] Architecture blueprint & design system defined
-- [x] Milestone 1: Setup, Prisma schema, auth/RBAC, layout, animation foundation
-- [x] Milestone 2: Academic structure, users, admissions, enrollment
-- [x] Milestone 3: Fees, invoices, manual bKash approval, receipts
-- [x] Milestone 4: Teacher assignments, exams, marks, results
-- [x] Milestone 5: Admit cards and server-side PDF generation
-- [x] Milestone 6: Resend email verification, forgot/reset password, UX polish
-- [x] Milestone 7: Reports, notices, audit logs, academic-year promotion/archive
-- [x] Milestone 8: QA, production build, cPanel deployment package
-
-## Verification Status
-- `prisma generate`: Passed (Prisma Client v6.19.3)
-- `npm run typecheck` (server + client): Passed (0 errors)
-- `npm test` (vitest): Passed (3/3 tests in `server/src/utils/money.test.ts`)
-- `npm run build` (client Vite + server tsc): Passed
-- Live MySQL migrations/seed & browser visual QA: Not run in this environment because no local MySQL/XAMPP server is installed (`mysql` CLI not present). Run locally following `DEPLOYMENT.md`.
+## Build & Verification Status
+- [x] Milestones 1–8 implemented (Academic, Admissions + Teacher Applications, Fees/bKash, Exams/Marks, Admit Cards PDF, Auth/Settings, Attendance/Routine, Notices, Audit Logs, SEO)
+- [x] Live Supabase PostgreSQL schema migrated + RLS on 19 sensitive tables + clean production seed (`admin`, `01319124986`, 10 classes, 20 fee structures)
+- [x] Live Supabase Edge Function `school-api` active
+- [x] Live Vercel production frontend deployed (`https://sobujpata-biddyapith.vercel.app`, `ssoProtection: false`)
+- [x] Password change form added to `/admin/settings` and `duesByClass` mismatch fixed on `/admin`
+- [x] Password condition relaxed to minimum **6 characters** across client, Edge Function, Express server, and docs
+- [ ] Optional: Enable RLS on remaining 13 config/reference tables (`classes`, `sections`, `subjects`, etc.)
+- [ ] Optional: Add `RESEND_API_KEY` + `EMAIL_FROM` in Supabase Edge Function secrets to enable live email verification/reset
+- [ ] Optional: Add Supabase Storage bucket for permanent photo/bKash screenshot uploads

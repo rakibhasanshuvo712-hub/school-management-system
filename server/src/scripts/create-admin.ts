@@ -17,7 +17,7 @@ const schema = z.object({
   ADMIN_NAME: z.string().trim().min(2, 'ADMIN_NAME is required').max(150),
   ADMIN_PASSWORD: z
     .string()
-    .min(10, 'ADMIN_PASSWORD must be at least 10 characters for production safety'),
+    .min(6, 'ADMIN_PASSWORD must be at least 6 characters'),
 });
 
 async function run() {

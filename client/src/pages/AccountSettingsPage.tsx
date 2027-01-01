@@ -85,7 +85,7 @@ export function AccountSettingsPage() {
               onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
             />
             <PasswordInput
-              label="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)"
+              label="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)"
               value={form.newPassword}
               onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
             />
