@@ -271,14 +271,14 @@ export function HomePage() {
                   প্রথমে শিক্ষক হিসেবে আবেদন করুন। অ্যাডমিন অনুমোদন করলে কোর্স/বিষয় নিয়ে হাজিরা, নম্বর ও রেজাল্ট দিতে পারবেন।
                 </p>
               </div>
-              <div className="mt-5 flex gap-2">
-                <Link to="/teacher-apply" className="flex-1">
-                  <Button variant="accent" size="sm" className="w-full">
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Link to="/teacher-apply" className="flex-1 min-w-[116px]">
+                  <Button variant="accent" size="sm" className="w-full min-h-[40px] whitespace-nowrap">
                     আবেদন করুন
                   </Button>
                 </Link>
-                <Link to="/login?role=TEACHER" className="flex-1">
-                  <Button variant="outline" size="sm" className="w-full">
+                <Link to="/login?role=TEACHER" className="flex-1 min-w-[92px]">
+                  <Button variant="outline" size="sm" className="w-full min-h-[40px] whitespace-nowrap">
                     লগইন
                   </Button>
                 </Link>

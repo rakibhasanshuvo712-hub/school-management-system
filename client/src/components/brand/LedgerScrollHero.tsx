@@ -246,12 +246,12 @@ export function LedgerScrollHero({
             {tagline}
           </p>
 
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
+          <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center lg:flex-nowrap">
             <Link to={onAdmissionPath} className="hero-cta block w-full sm:w-auto">
               <Button
-                size="lg"
+                size="md"
                 variant="primary"
-                className="w-full min-h-[48px] shadow-md shadow-[#144535]/20 transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
+                className="w-full min-h-[48px] whitespace-nowrap px-5 shadow-md shadow-[#144535]/20 transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
               >
                 শিক্ষার্থী ভর্তি আবেদন
                 <ArrowRight className="h-4 w-4" />
@@ -259,20 +259,20 @@ export function LedgerScrollHero({
             </Link>
             <Link to="/teacher-apply" className="hero-cta block w-full sm:w-auto">
               <Button
-                size="lg"
+                size="md"
                 variant="accent"
-                className="w-full min-h-[48px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
+                className="w-full min-h-[48px] whitespace-nowrap px-5 shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
               >
-                শিক্ষক হিসেবে আবেদন
+                শিক্ষক আবেদন
               </Button>
             </Link>
             <Link to="/login" className="hero-cta block w-full sm:w-auto">
               <Button
-                size="lg"
+                size="md"
                 variant="outline"
-                className="w-full min-h-[48px] transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
+                className="w-full min-h-[48px] whitespace-nowrap px-5 transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
               >
-                পোর্টালে লগইন
+                লগইন
               </Button>
             </Link>
           </div>
