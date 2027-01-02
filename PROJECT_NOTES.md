@@ -4,18 +4,13 @@
 - **Style Mix:** Editorial academic ledger + Swiss grid precision + warm Bangladeshi schoolhouse heritage.
 - **Brand Name (Editable in Admin Settings):** সবুজপাতা বিদ্যাপীঠ / Sobujpata Biddyapith (Nursery, KG, Class 1–8).
 - **Logo:** Classic circular institutional crest (`client/src/components/brand/SchoolLogo.tsx`, `client/public/favicon.svg`).
-- **Color Palette (WCAG AA Checked):**
-  - Primary (Deep Chalkboard Green): `#144535`
-  - Primary Hover: `#0F3528`
-  - Secondary (Warm Ink Navy): `#1D2B3A`
-  - Accent (Brass/Ochre Amber): `#B4690E`
-  - Background (Warm Paper): `#F7F5F0`
-  - Surface (Card/Table): `#FFFFFF`
-  - Border (Notebook Rule): `#E2DDD3`
-  - Text (Primary Ink): `#1B2420` | Muted: `#525F59`
-  - Success: `#166534` | Warning: `#92400E` | Error: `#991B1B`
-- **Typography:** `Noto Serif Bengali` (headings) + `Hind Siliguri` (Bengali UI) + `Inter` (Latin/tabular numbers).
-- **Animation:** `gsap` + `ScrollTrigger` + `lenis` on the public homepage with `prefers-reduced-motion` support; fast CSS transitions (150–250ms) inside dashboards.
+- **Color Palette (Locked 60-30-10, 3 Core Colors):**
+  - Dominant (60% — Warm Paper): `#F7F5F0`
+  - Secondary (30% — Deep Chalkboard Green): `#144535` (dark bands `#0E3327`, ink `#12201B`, muted `#4A5953`)
+  - Accent (10% — Brass/Ochre Amber): `#B4690E` (CTAs, active markers, brush underline, focus ring)
+- **Typography (Locked 2 Fonts):** `Noto Serif Bengali` (display headings, tight 1.12 line-height) + `Hind Siliguri` (body/UI, tabular numbers, `max-width: 65ch`).
+- **Spacing Scale:** 8-point grid (`8 / 16 / 24 / 32 / 48 / 64 / 96px`).
+- **Animation:** Interactive cursor-reactive 3D-tilting School Ledger Hero with dynamic warm spotlight sheen (pauses off-screen, simplifies on mobile/`prefers-reduced-motion`) + **Lenis** smooth scrolling synced with **GSAP ScrollTrigger** + smooth mobile drawer transition.
 
 ## Active Production Architecture
 - **Frontend:** React + Vite deployed publicly on **Vercel** (`https://sobujpata-biddyapith.vercel.app`, `ssoProtection: false`).

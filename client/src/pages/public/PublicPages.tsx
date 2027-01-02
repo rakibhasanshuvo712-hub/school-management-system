@@ -141,13 +141,13 @@ export function HomePage() {
         gsap.from(items, {
           y: 16,
           opacity: 0,
-          duration: 0.42,
+          duration: 0.4,
           stagger: 0.05,
           ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: group,
-            start: 'top 93%',
+            start: 'top 95%',
             once: true,
           },
         });
@@ -160,11 +160,11 @@ export function HomePage() {
         const counter = { val: 0 };
         gsap.to(counter, {
           val: target,
-          duration: 1.2,
+          duration: 0.7,
           ease: 'power2.out',
           scrollTrigger: {
             trigger: el,
-            start: 'top 88%',
+            start: 'top 95%',
             once: true,
           },
           onUpdate: () => {
@@ -208,8 +208,8 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* Animated System Highlights Counter Bar */}
-      <section className="border-b border-[#E2DDD3] bg-[#1D2B3A] text-white">
+      {/* Animated System Highlights Counter Bar — locked secondary Deep Green */}
+      <section className="border-b border-[#0E3327] bg-[#0E3327] text-white">
         <div className="reveal-group mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 md:grid-cols-4">
           {[
             { target: 10, suffix: 'টি', label: 'শ্রেণি (নার্সারি – ৮ম)' },
@@ -223,9 +223,9 @@ export function HomePage() {
                 data-target={stat.target}
                 data-suffix={stat.suffix}
               >
-                0{stat.suffix}
+                {stat.target}{stat.suffix}
               </p>
-              <p className="mt-1 text-xs text-[#CBD5E1] sm:text-sm">{stat.label}</p>
+              <p className="mt-1 text-xs text-[#CBD8D2] sm:text-sm">{stat.label}</p>
             </div>
           ))}
         </div>

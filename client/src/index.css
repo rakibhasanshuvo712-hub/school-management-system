@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 @theme {
+  /* Locked 3-color palette (60-30-10): Paper #F7F5F0, Green #144535, Amber #B4690E */
   --color-primary: #144535;
-  --color-primary-hover: #0f3528;
-  --color-secondary: #1d2b3a;
+  --color-primary-hover: #0e3327;
+  --color-secondary: #144535;
   --color-accent: #b4690e;
   --color-accent-hover: #925409;
   --color-paper: #f7f5f0;
   --color-surface: #ffffff;
   --color-rule: #e2ddd3;
-  --color-ink: #1b2420;
-  --color-muted: #525f59;
+  --color-ink: #12201b;
+  --color-muted: #4a5953;
 
+  /* Locked 2-font system: Display + Body */
   --font-display: "Noto Serif Bengali", Georgia, serif;
-  --font-sans: "Hind Siliguri", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Hind Siliguri", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
@@ -43,6 +45,43 @@
     outline: 2px solid #b4690e;
     outline-offset: 2px;
   }
+}
+
+/* Subtle 3D tilt card sheen for signature hero interaction */
+.hero-tilt-stage {
+  perspective: 1200px;
+}
+
+.hero-tilt-card {
+  transform-style: preserve-3d;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  will-change: transform;
+}
+
+.hero-sheen {
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 30%),
+    rgba(180, 105, 14, 0.12),
+    transparent 65%
+  );
+  transition: opacity 250ms ease;
+}
+
+/* Smooth mobile drawer reveal */
+@keyframes drawerSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawerSlideDown 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Signature subtle ledger paper lines used sparingly in hero/headers */
